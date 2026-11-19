@@ -47,6 +47,13 @@ LABS = [
         "description": "Approximate integrals by partitioning the domain (Riemann) or the range (Lebesgue), up to the Dirichlet "
         "and Thomae functions; then compute Φ(x) numerically and see why Liouville's theorem makes erf necessary.",
     },
+    {
+        "slug": "lab7",
+        "title": "Lab 7",
+        "subtitle": "HMWK 7 — Statistical independence and the χ² test",
+        "description": "From raw bivariate records (X, F) to the contingency table, marginal and conditional frequencies, expected "
+        "frequencies under independence, Pearson's χ² and its p-value; then association versus causality and Simpson's paradox.",
+    },
 ]
 
 

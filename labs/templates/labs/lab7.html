@@ -1,0 +1,266 @@
+{% extends "labs/lab_base.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <style>
+    .keygen { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .keygen input, .keygen select { padding: 0.35rem; font: inherit; }
+    .keygen input[type="number"] { width: 6rem; }
+    .keygen button { padding: 0.4rem 0.9rem; font: inherit; cursor: pointer; }
+    .keygen[hidden], div[hidden] { display: none; }
+    textarea { width: 100%; min-height: 9rem; font-family: monospace; font-size: 0.85rem; padding: 0.4rem; box-sizing: border-box; }
+    .note { color: var(--muted); font-size: 0.9rem; }
+    .warn { color: #b3361b; }
+    .scroll { overflow-x: auto; }
+    .stats { border-collapse: collapse; font-size: 0.9rem; }
+    .stats.nw td { white-space: nowrap; }
+    .stats th, .stats td { text-align: left; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); }
+    .ct td, .ct th { text-align: right; }
+    .ct th:first-child { text-align: left; }
+    .ct .tot, .ct tr.tot td, .ct tr.tot th { font-weight: 600; background: var(--surface); }
+    .eq { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; font-family: monospace; line-height: 1.7; }
+    pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; }
+    canvas { width: 100%; height: 300px; display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+    .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .plots h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1rem; align-items: start; }
+    .grid2 h4 { margin: 0.5rem 0 0.25rem; font-size: 0.95rem; }
+    #verdict { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent, #2b5fd9); border-radius: 8px; padding: 0.2rem 1rem; }
+  </style>
+{% endblock %}
+
+{% block lab_content %}
+  <h2>1 — Independence: the theory</h2>
+
+  <h3>1.1 In probability</h3>
+  <p>Two <strong>events</strong> <code>A</code>, <code>B</code> are independent when</p>
+  <div class="eq">P(A ∩ B) = P(A)·P(B)&nbsp;&nbsp;&nbsp;⇔&nbsp;&nbsp;&nbsp;P(A | B) = P(A)&nbsp;&nbsp;(if P(B) &gt; 0)</div>
+  <p>i.e. learning that <code>B</code> happened does not change the probability of <code>A</code>. The definition is symmetric, and it is a property of the probability
+    measure, not of the events themselves: the same two events can be independent under one model and dependent under another. For more than two events, <em>mutual</em> independence
+    requires the product rule for every sub-collection; pairwise independence is weaker (toss two fair coins: "first is heads", "second is heads" and "the two agree" are pairwise independent
+    but not mutually independent, since any two of them determine the third).</p>
+  <p>Two <strong>random variables</strong> <code>X</code>, <code>Y</code> are independent when every event about <code>X</code> is independent of every event about <code>Y</code>:</p>
+  <div class="eq">
+    P(X ∈ A, Y ∈ B) = P(X ∈ A)·P(Y ∈ B)&nbsp;&nbsp;for all (Borel) sets A, B<br>
+    ⇔ F<sub>X,Y</sub>(x, y) = F<sub>X</sub>(x)·F<sub>Y</sub>(y) for all x, y<br>
+    ⇔ p(x<sub>i</sub>, y<sub>j</sub>) = p<sub>X</sub>(x<sub>i</sub>)·p<sub>Y</sub>(y<sub>j</sub>) for all i, j&nbsp;&nbsp;&nbsp;(discrete: the joint pmf factorizes)<br>
+    ⇔ p(y<sub>j</sub> | x<sub>i</sub>) = p<sub>Y</sub>(y<sub>j</sub>) for all i, j&nbsp;&nbsp;&nbsp;(every conditional distribution equals the marginal)
+  </div>
+  <p>Consequences: <code>E[g(X)h(Y)] = E[g(X)]·E[h(Y)]</code>, hence <code>Cov(X, Y) = 0</code> and <code>Var(X + Y) = Var X + Var Y</code> (the property behind the LLN and CLT of
+    Lab 4). The converse fails: <code>X</code> uniform on <code>{−1, 0, 1}</code> and <code>Y = X²</code> are uncorrelated but completely dependent. Correlation measures only
+    <em>linear</em> dependence and needs numbers; the χ² approach below works for any, even purely qualitative, variables.</p>
+
+  <h3>1.2 In descriptive statistics: the contingency table</h3>
+  <p>Observe <code>n</code> units and record two characters: <code>X</code> with levels <code>x<sub>1</sub>, …, x<sub>r</sub></code> (rows) and <code>F</code> with levels
+    <code>f<sub>1</sub>, …, f<sub>c</sub></code> (columns). Counting gives the <strong>contingency table</strong> (joint absolute frequencies) and from it:</p>
+  <div class="eq">
+    n<sub>ij</sub> = #{units with X = x<sub>i</sub> and F = f<sub>j</sub>}&nbsp;&nbsp;&nbsp;&nbsp;n<sub>i·</sub> = Σ<sub>j</sub> n<sub>ij</sub>,&nbsp;&nbsp;n<sub>·j</sub> = Σ<sub>i</sub> n<sub>ij</sub>,&nbsp;&nbsp;n = Σ<sub>ij</sub> n<sub>ij</sub><br>
+    joint relative: f<sub>ij</sub> = n<sub>ij</sub>/n&nbsp;&nbsp;&nbsp;&nbsp;marginal: f<sub>i·</sub> = n<sub>i·</sub>/n,&nbsp;&nbsp;f<sub>·j</sub> = n<sub>·j</sub>/n<br>
+    conditional: f(f<sub>j</sub> | x<sub>i</sub>) = n<sub>ij</sub>/n<sub>i·</sub>&nbsp;&nbsp;(row profiles)&nbsp;&nbsp;&nbsp;&nbsp;f(x<sub>i</sub> | f<sub>j</sub>) = n<sub>ij</sub>/n<sub>·j</sub>&nbsp;&nbsp;(column profiles)
+  </div>
+  <p><code>X</code> and <code>F</code> are <strong>statistically independent</strong> in the data (perfect independence) when knowing <code>X</code> tells nothing about the distribution of <code>F</code>,
+    i.e. all row profiles are equal, and then necessarily equal to the marginal of <code>F</code>. Equivalently:</p>
+  <div class="eq">
+    n<sub>ij</sub>/n<sub>i·</sub> = n<sub>·j</sub>/n&nbsp;&nbsp;∀ i, j&nbsp;&nbsp;⇔&nbsp;&nbsp;<strong>n<sub>ij</sub> = n<sub>i·</sub>·n<sub>·j</sub> / n</strong>&nbsp;&nbsp;⇔&nbsp;&nbsp;f<sub>ij</sub> = f<sub>i·</sub>·f<sub>·j</sub>&nbsp;&nbsp;⇔&nbsp;&nbsp;n<sub>ij</sub>/n<sub>·j</sub> = n<sub>i·</sub>/n&nbsp;&nbsp;∀ i, j
+  </div>
+  <p>The middle form is the exact analogue of <code>p(x, y) = p<sub>X</sub>(x)p<sub>Y</sub>(y)</code>, and the last one shows that the relation is symmetric: if <code>F</code> does not depend on
+    <code>X</code>, then <code>X</code> does not depend on <code>F</code>. The numbers <code>n̂<sub>ij</sub> = n<sub>i·</sub>n<sub>·j</sub>/n</code> are the <strong>expected (theoretical) frequencies</strong>:
+    the table we would see, with the same marginals, if the two characters were independent. Any other table shows some <strong>association</strong> (dependence, connection).</p>
+
+  <h3>1.3 From the sample to the population: Pearson's χ² test</h3>
+  <p>Even if <code>X</code> and <code>F</code> are independent in the population, a sample almost never shows perfect independence: counts are integers and fluctuate. So we measure the
+    distance between the observed table and the table of expected counts and ask whether it is larger than chance would produce. The hypotheses are</p>
+  <div class="eq">H<sub>0</sub>: p<sub>ij</sub> = p<sub>i·</sub>·p<sub>·j</sub> for all i, j (independence)&nbsp;&nbsp;&nbsp;&nbsp;H<sub>1</sub>: p<sub>ij</sub> ≠ p<sub>i·</sub>·p<sub>·j</sub> for some cell (dependence)</div>
+  <p>and Pearson's (1900) statistic is</p>
+  <div class="eq">
+    χ² = Σ<sub>i</sub> Σ<sub>j</sub> (n<sub>ij</sub> − n̂<sub>ij</sub>)² / n̂<sub>ij</sub> = n·( Σ<sub>i</sub> Σ<sub>j</sub> n<sub>ij</sub>² / (n<sub>i·</sub> n<sub>·j</sub>) − 1 )<br>
+    under H<sub>0</sub>, as n → ∞:&nbsp;&nbsp;χ² →<sup>d</sup> χ²<sub>(r−1)(c−1)</sub>&nbsp;&nbsp;&nbsp;&nbsp;p-value = P(χ²<sub>df</sub> ≥ χ²<sub>obs</sub>) = Q(df/2, χ²<sub>obs</sub>/2)
+  </div>
+  <ul>
+    <li><strong>Degrees of freedom</strong>: the multinomial has <code>rc − 1</code> free cell probabilities; under H<sub>0</sub> only <code>(r − 1) + (c − 1)</code> marginal probabilities are estimated, so
+      <code>df = rc − 1 − (r − 1) − (c − 1) = (r − 1)(c − 1)</code>. Equivalently: once the marginals are fixed, only <code>(r − 1)(c − 1)</code> cells can be chosen freely.</li>
+    <li><strong>Why χ²</strong>: each <code>(n<sub>ij</sub> − n̂<sub>ij</sub>)/√n̂<sub>ij</sub></code> is approximately normal by the CLT (Lab 4); a sum of squares of normals, with linear constraints
+      removed, is χ². <code>Q(a, x)</code> is the regularized upper incomplete gamma function; the page computes it with a series / continued fraction (<code>labs/static/labs/lab7/chisq.js</code>),
+      since, like Φ in Lab 6, it has no elementary closed form.</li>
+    <li><strong>Decision</strong>: reject H<sub>0</sub> at level α when <code>p &lt; α</code>, equivalently <code>χ²<sub>obs</sub> &gt; χ²<sub>df; α</sub></code> (for α = 0.05: 3.84 for df = 1, 5.99 for df = 2, 7.81 for df = 3, 16.92 for df = 9).</li>
+    <li><strong>Validity</strong>: the approximation needs large expected counts. Cochran's rule: no <code>n̂<sub>ij</sub> &lt; 1</code> and at most 20% of the cells with <code>n̂<sub>ij</sub> &lt; 5</code>. Otherwise merge
+      categories, or use an exact test. Here we also run a <strong>permutation test</strong>: shuffling the <code>F</code> column breaks any link with <code>X</code> but keeps both marginals, so the χ² of
+      the shuffled data are draws from the exact null distribution, and the p-value is the fraction of shuffles at least as extreme as the observed table.</li>
+    <li><strong>Strength</strong>: χ² grows with <code>n</code> (doubling every count doubles χ²), so it measures the <em>evidence</em> for dependence, not its <em>size</em>. Since
+      <code>0 ≤ χ² ≤ n·(min(r, c) − 1)</code>, the normalized index <strong>Cramér's V = √(χ² / (n·(min(r, c) − 1)))</strong> lies in <code>[0, 1]</code>: 0 for perfect independence, 1 for perfect
+      dependence (each level of one variable determines the other).</li>
+    <li><strong>Adjusted residuals</strong> <code>(n<sub>ij</sub> − n̂<sub>ij</sub>) / √(n̂<sub>ij</sub>(1 − f<sub>i·</sub>)(1 − f<sub>·j</sub>))</code> are approximately <code>N(0, 1)</code> under H<sub>0</sub>; the cells
+      with <code>|z| &gt; 1.96</code> show <em>where</em> the dependence is.</li>
+  </ul>
+
+  <h2>2 — Analyse a dataset</h2>
+
+  <h3>2.1 The data (X, F)</h3>
+  <form id="controls" class="keygen">
+    <label for="dataset">Dataset</label>
+    <select id="dataset"></select>
+    <label for="alpha">α</label>
+    <select id="alpha"><option>0.10</option><option selected>0.05</option><option>0.01</option><option>0.001</option></select>
+    <label for="perm-m">Permutations</label>
+    <input id="perm-m" type="number" value="2000" min="100" max="20000">
+    <button type="submit">Analyse</button>
+  </form>
+  <div id="sim-controls" class="keygen">
+    <label for="sim-n">n incidents</label>
+    <input id="sim-n" type="number" value="600" min="20" max="100000" form="controls">
+    <label for="sim-lambda">dependence λ</label>
+    <input id="sim-lambda" type="number" value="0.3" min="0" max="1" step="0.05" form="controls">
+    <label for="sim-seed">seed</label>
+    <input id="sim-seed" type="number" value="42" min="0" form="controls">
+    <span class="note">λ = 0: X and F independent by construction</span>
+  </div>
+  <div id="csv-controls" hidden>
+    <p class="note">One observation per line; comma, semicolon or tab separated. Any number of columns: choose the two to cross.</p>
+    <textarea id="csv" spellcheck="false"></textarea>
+    <div class="keygen">
+      <input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+      <label><input id="csv-header" type="checkbox" checked> first row is a header</label>
+      <label for="csv-x">X =</label><select id="csv-x"></select>
+      <label for="csv-f">F =</label><select id="csv-f"></select>
+      <button type="submit" form="controls">Analyse</button>
+    </div>
+  </div>
+  <p id="ds-source" class="note"></p>
+
+  <div class="grid2">
+    <div>
+      <h4>Raw records (the input: one row per unit)</h4>
+      <div class="scroll"><table id="tbl-raw" class="stats nw"></table></div>
+    </div>
+    <div>
+      <h4>Contingency table: observed absolute frequencies n<sub>ij</sub></h4>
+      <div class="scroll"><table id="tbl-obs" class="stats nw ct"></table></div>
+      <h4>Joint and marginal relative frequencies f<sub>ij</sub>, f<sub>i·</sub>, f<sub>·j</sub></h4>
+      <div class="scroll"><table id="tbl-joint" class="stats nw ct"></table></div>
+    </div>
+  </div>
+<pre><code>// Building the table = counting the records (labs/static/labs/lab7/chisq.js)
+const O = xs.map(() => new Array(fs.length).fill(0));
+for (const [x, f] of records) O[xIndex.get(x)][fIndex.get(f)]++;
+const rowTot = O.map(sum), colTot = fs.map((_, j) => sum(O.map(row => row[j]))), n = sum(rowTot);
+const E = rowTot.map(ri => colTot.map(cj => ri * cj / n));                 // expected under independence
+const chi2 = sum(O.flatMap((row, i) => row.map((o, j) => (o - E[i][j]) ** 2 / E[i][j])));
+const df = (xs.length - 1) * (fs.length - 1), p = gammaQ(df / 2, chi2 / 2);</code></pre>
+
+  <h3>2.2 Conditional frequencies</h3>
+  <div class="grid2">
+    <div>
+      <h4>Distribution of F given X (row profiles: each row sums to 100%)</h4>
+      <div class="scroll"><table id="tbl-condF" class="stats nw ct"></table></div>
+    </div>
+    <div>
+      <h4>Distribution of X given F (column profiles: each column sums to 100%)</h4>
+      <div class="scroll"><table id="tbl-condX" class="stats nw ct"></table></div>
+    </div>
+  </div>
+  <p class="note">Independence means every row of the left table equals its bottom line (the marginal of F), and every column of the right table equals its last column (the marginal of X).</p>
+  <div class="plots">
+    <div><h4>Mosaic plot: width ∝ f<sub>i·</sub>, height ∝ f(f<sub>j</sub> | x<sub>i</sub>)</h4><canvas id="cv-mosaic"></canvas><p id="mosaic-legend" class="note"></p></div>
+  </div>
+
+  <h3>2.3 Expected frequencies under independence and the χ² statistic</h3>
+  <div class="grid2">
+    <div>
+      <h4>Expected n̂<sub>ij</sub> = n<sub>i·</sub>n<sub>·j</sub>/n (⚠ = below 5)</h4>
+      <div class="scroll"><table id="tbl-exp" class="stats nw ct"></table></div>
+    </div>
+    <div>
+      <h4>O − E, contribution to χ² and adjusted residual z</h4>
+      <div class="scroll"><table id="tbl-resid" class="stats nw ct"></table></div>
+      <p class="note">Blue: more than expected under independence; red: fewer. The colour deepens with |adjusted residual|.</p>
+    </div>
+  </div>
+
+  <h3>2.4 Test and interpretation</h3>
+  <div class="grid2">
+    <div class="scroll"><table class="stats"><tbody id="tbl-test"></tbody></table></div>
+    <div><h4>Null distribution of χ²</h4><canvas id="cv-null"></canvas></div>
+  </div>
+  <div id="verdict"></div>
+
+  <h2>3 — Results and discussion</h2>
+
+  <h3>3.1 The built-in datasets at a glance (α = 0.05)</h3>
+  <div class="scroll">
+    <table class="stats">
+      <thead><tr><th>Dataset</th><th>n</th><th>r × c</th><th>χ²</th><th>df</th><th>p-value</th><th>Cramér's V</th><th>Conclusion</th></tr></thead>
+      <tbody id="tbl-summary"></tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>Titanic</strong>: survival fell from 62.5% in first class to 41.4% in second, 25.2% in third and 24.0% among the crew (32.3% overall). χ² = 190.4 with 3 df means
+      p ≈ 5·10⁻⁴¹: class and survival are clearly <strong>dependent</strong>. Look at the residuals: almost all of χ² comes from first class (far more survivors than expected) and
+      third class/crew (fewer).</li>
+    <li><strong>Hair and eye colour</strong>: χ² = 138.3 with 9 df, p ≈ 2·10⁻²⁵, V ≈ 0.28. 74% of blond students have blue eyes against 36% overall, and 63% of black-haired students
+      have brown eyes against 37% overall: <strong>dependent</strong>.</li>
+    <li><strong>Berkeley</strong>: 44.5% of men and 30.4% of women were admitted; χ² = 92.2 with 1 df (91.6 with Yates' correction), p ≈ 10⁻²¹: gender and admission are
+      <strong>associated</strong> in the pooled data. But see §3.3.</li>
+    <li><strong>Simulated incidents</strong>: with λ = 0.3 and n = 600 the test detects the dependence that we built in; set λ = 0 and the test usually (in about 95% of seeds) does
+      <em>not</em> reject. Try a few seeds at λ = 0: the occasional rejection is a false positive, the type I error the next table quantifies.</li>
+  </ul>
+
+  <h3>3.2 How often is the test right? Repeated simulation</h3>
+  <p>For each dependence level λ, simulate many independent datasets of incidents and count how often the χ² test rejects at the chosen α. The first row (λ = 0, true independence)
+    estimates the type I error rate; the others estimate the <em>power</em>.</p>
+  <form id="power-form" class="keygen">
+    <label for="pw-n">n per dataset</label>
+    <input id="pw-n" type="number" value="600" min="20" max="20000">
+    <label for="pw-r">datasets per λ</label>
+    <input id="pw-r" type="number" value="500" min="50" max="5000">
+    <button type="submit">Simulate</button>
+  </form>
+  <div class="scroll">
+    <table class="stats nw">
+      <thead><tr><th>λ</th><th>population V</th><th>mean sample V</th><th>rejection rate</th><th></th></tr></thead>
+      <tbody id="tbl-power"></tbody>
+    </table>
+  </div>
+  <p class="note">At λ = 0 the rejection rate stays close to α: the χ² approximation is good here. The power grows with λ <em>and</em> with n: try n = 5000, where λ = 0.1
+    (population V ≈ 0.04, a negligible dependence by Cohen's scale) is detected about 80% of the time, and with n = 20000 essentially always. Note also that the mean sample V is not 0 under independence: V is biased upwards in small samples.</p>
+
+  <h3>3.3 Association is not causation: Simpson's paradox at Berkeley</h3>
+  <p>Split the same 4526 applications by department (the third field of every record) and repeat the analysis inside each one:</p>
+  <div class="scroll">
+    <table class="stats nw ct">
+      <thead><tr><th>Department</th><th>Men applied</th><th>Men admitted</th><th>Women applied</th><th>Women admitted</th><th>Overall admitted</th><th>χ² (df = 1)</th><th>p-value</th></tr></thead>
+      <tbody id="tbl-berkeley"></tbody>
+    </table>
+  </div>
+  <p>Within departments the picture reverses or vanishes: only department A shows a significant difference, and there it <em>favours women</em> (82% vs 62%); in B–F gender and admission
+    are compatible with independence. The pooled association arises because women mostly applied to departments C–F, which admit a small fraction of all applicants, while more than half of the men applied
+    to A and B, which admit most of their applicants. Department is a <strong>confounder</strong>: it is related both to gender (who applies where) and to the outcome (how selective it is).</p>
+
+  <h3>3.4 Conclusions: what the test does and does not say</h3>
+  <ul>
+    <li><strong>The χ² test answers one question</strong>: are the observed frequencies compatible with <code>p<sub>ij</sub> = p<sub>i·</sub>p<sub>·j</sub></code>? A small p-value means
+      the variables are <em>statistically dependent</em>: the conditional distribution of one changes with the level of the other. A large p-value means only that the data show no evidence
+      against independence; with a small sample, a real dependence can be missed (low power, §3.2).</li>
+    <li><strong>Significance is not strength</strong>. Since χ² is proportional to <code>n</code>, any non-zero dependence becomes "highly significant" with enough data. Always report an effect
+      size (Cramér's V, or the differences between conditional percentages) and look at <em>which</em> cells drive χ² (residuals).</li>
+    <li><strong>Association is symmetric, causation is directional</strong>. χ² does not change if rows and columns are swapped, so it cannot say whether X influences F, F influences X,
+      or neither. An association can arise from:
+      <ul>
+        <li>a causal effect X → F (class determined how close one's cabin was to the lifeboats, and in what order passengers reached them);</li>
+        <li>reverse causation F → X;</li>
+        <li>a <strong>common cause / confounder</strong> Z → X and Z → F: hair and eye colour do not cause each other; both depend on shared genes and ancestry. At Berkeley,
+          the department explains the pooled association. On the Titanic, class is itself confounded with sex and age ("women and children first", the crew being mostly men);</li>
+        <li><strong>selection</strong>: the data include only some units (e.g. only <em>reported</em> incidents, only students in one statistics course);</li>
+        <li><strong>chance</strong>: at α = 0.05, one test in twenty on independent variables rejects anyway (§3.2), more often still when many tables are tested.</li>
+      </ul></li>
+    <li><strong>Establishing causation needs more than a contingency table</strong>: a randomized experiment (randomization makes X independent of every confounder, so any association
+      with F must be causal), or an explicit causal model of the confounders, adjusting by stratifying on them as in §3.3. Temporal order, a plausible mechanism, a dose–response
+      relationship and replication all support a causal reading (Bradford Hill's criteria). Conversely, the absence of association does not rule out a causal effect:
+      opposite effects through different paths can cancel out in the pooled table.</li>
+  </ul>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'labs/lab7/chisq.js' %}"></script>
+  <script src="{% static 'labs/lab7/data.js' %}"></script>
+  <script src="{% static 'labs/lab7/ui.js' %}"></script>
+{% endblock %}
