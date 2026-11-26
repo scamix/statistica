@@ -1,0 +1,415 @@
+{% extends "labs/lab_base.html" %}
+{% load static %}
+
+{% block extra_head %}
+  <style>
+    .keygen { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .keygen input, .keygen select { padding: 0.35rem; font: inherit; }
+    .keygen input[type="number"] { width: 6rem; }
+    .keygen button { padding: 0.4rem 0.9rem; font: inherit; cursor: pointer; }
+    span[hidden] { display: none; }
+    textarea { width: 100%; min-height: 4.5rem; font-family: monospace; font-size: 0.85rem; padding: 0.4rem; box-sizing: border-box; }
+    .note { color: var(--muted); font-size: 0.9rem; }
+    .scroll { overflow-x: auto; }
+    .stats { border-collapse: collapse; font-size: 0.9rem; }
+    .stats.nw td { white-space: nowrap; }
+    .stats th, .stats td { text-align: left; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .stats tr.tot td, .stats tr.tot th { font-weight: 600; background: var(--surface); }
+    .eq { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; font-family: monospace; line-height: 1.7; }
+    pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; }
+    canvas { width: 100%; height: 300px; display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+    .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
+    .plots h4 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+    .box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent, #2b5fd9); border-radius: 8px; padding: 0.2rem 1rem; margin: 0.75rem 0; }
+    .diagram { font-family: monospace; white-space: pre; line-height: 1.5; }
+  </style>
+{% endblock %}
+
+{% block lab_content %}
+  <p>This homework has two parts. Part I is about how a sequence of random variables can "converge" (there are several meanings), which mode the Law of Large Numbers and the
+    Central Limit Theorem use, and why <code>√n</code> appears in so many convergence results. Part II is about conditional probability and Bayes' theorem as a way to
+    update beliefs. The two parts come together at the end: as data accumulate, the Bayesian posterior concentrates at the same <code>1/√n</code> rate.</p>
+
+  <h2>Part I — Modes of convergence</h2>
+
+  <h3>1.1 The setting</h3>
+  <p>A random variable is a function <code>X : Ω → ℝ</code> on a probability space <code>(Ω, 𝓕, P)</code>. For a sequence <code>X<sub>1</sub>, X<sub>2</sub>, …</code> and a candidate limit
+    <code>X</code>, "X<sub>n</sub> → X" can mean very different things, depending on <em>what</em> we require to become small: the values on each single outcome ω, the probability of a
+    large error, the average size of the error, or only the shape of the distribution. In order of the questions they answer:</p>
+
+  <div class="scroll">
+  <table class="stats">
+    <thead><tr><th>Mode</th><th>Definition</th><th>What it says</th><th>Typical tool</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Almost sure</strong><br>X<sub>n</sub> →<sup>a.s.</sup> X</td>
+        <td><code>P({ω : X<sub>n</sub>(ω) → X(ω)}) = 1</code><br>⇔ for all ε &gt; 0: <code>P(sup<sub>k≥n</sub> |X<sub>k</sub> − X| &gt; ε) → 0</code></td>
+        <td>Apart from a null set, every single realized <em>path</em> n ↦ X<sub>n</sub>(ω) converges as an ordinary sequence of numbers. After some random time, the path stays inside the ε-band <em>forever</em>.</td>
+        <td>Borel–Cantelli: <code>Σ<sub>n</sub> P(|X<sub>n</sub> − X| &gt; ε) &lt; ∞</code> ⇒ a.s.</td></tr>
+      <tr><td><strong>In probability</strong><br>X<sub>n</sub> →<sup>P</sup> X</td>
+        <td>for all ε &gt; 0: <code>P(|X<sub>n</sub> − X| &gt; ε) → 0</code></td>
+        <td>At each <em>fixed</em> large n, a big error is unlikely. It does not stop a path from leaving the band again and again, as long as those excursions become rare at each fixed time.</td>
+        <td>Markov / Chebyshev: <code>P(|Y| &gt; ε) ≤ E[Y²]/ε²</code></td></tr>
+      <tr><td><strong>Mean square</strong> (L², quadratic mean)<br>X<sub>n</sub> →<sup>L²</sup> X</td>
+        <td><code>E[(X<sub>n</sub> − X)²] → 0</code><br>(L<sup>p</sup>: <code>E|X<sub>n</sub> − X|<sup>p</sup> → 0</code>)</td>
+        <td>The <em>average size</em> of the squared error vanishes. Since MSE = bias² + variance, both have to go to 0. It needs finite second moments and is sensitive to rare huge values.</td>
+        <td>Compute <code>E</code> and <code>Var</code> directly; Hilbert-space geometry of L²</td></tr>
+      <tr><td><strong>In distribution</strong> (in law, weak)<br>X<sub>n</sub> →<sup>d</sup> X</td>
+        <td><code>F<sub>n</sub>(x) → F(x)</code> at every x where F is continuous<br>⇔ <code>E g(X<sub>n</sub>) → E g(X)</code> for all bounded continuous g</td>
+        <td>Only the <em>distributions</em> converge. The variables need not even be defined on the same Ω, and nothing is said about X<sub>n</sub> being close to X.</td>
+        <td>Characteristic functions (Lévy's continuity theorem), moment generating functions</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>1.2 How they are related</h3>
+  <div class="eq diagram">  almost sure  ──┐
+                 ├──⇒  in probability  ──⇒  in distribution
+  L² ⇒ L¹ ⇒  ────┘           ⇑ (only when the limit is a constant c)
+                             └────────────────── in distribution to c</div>
+  <ul>
+    <li><strong>a.s. ⇒ P</strong>: <code>P(|X<sub>n</sub> − X| &gt; ε) ≤ P(sup<sub>k≥n</sub> |X<sub>k</sub> − X| &gt; ε) → 0</code>.</li>
+    <li><strong>L² ⇒ P</strong> by Chebyshev–Markov: <code>P(|X<sub>n</sub> − X| &gt; ε) ≤ E(X<sub>n</sub> − X)²/ε²</code>. More generally L<sup>q</sup> ⇒ L<sup>p</sup> for q ≥ p (Lyapunov's inequality).</li>
+    <li><strong>P ⇒ d</strong>: if X<sub>n</sub> is close to X with high probability, their cdfs are close at the continuity points of F.</li>
+    <li><strong>Partial converses</strong>: d ⇒ P when the limit is a constant (this is why the LLN can be stated with either). P ⇒ a.s. along a subsequence (Riesz).
+      P + uniform integrability ⇒ L¹. a.s. + a dominating variable ⇒ L<sup>p</sup> (dominated convergence). Skorokhod: d ⇒ a.s. on a suitably constructed probability space.</li>
+    <li><strong>No other implication holds.</strong> The four sequences in §1.4 are the standard counterexamples: A converges in P and L² but not a.s., B converges a.s. but not in L²,
+      C converges only in distribution, D converges in every sense.</li>
+  </ul>
+
+  <h3>1.3 Their role in the LLN, the CLT and other results</h3>
+  <p>Let <code>X<sub>1</sub>, X<sub>2</sub>, …</code> be i.i.d. with mean μ and variance σ², <code>S<sub>n</sub> = X<sub>1</sub> + … + X<sub>n</sub></code>, <code>X̄<sub>n</sub> = S<sub>n</sub>/n</code>.</p>
+  <div class="scroll">
+  <table class="stats">
+    <thead><tr><th>Result</th><th>Statement</th><th>Mode</th><th>Meaning, and why this mode</th></tr></thead>
+    <tbody>
+      <tr><td>Mean-square LLN</td><td><code>E(X̄<sub>n</sub> − μ)² = Var(X̄<sub>n</sub>) = σ²/n → 0</code></td><td>L²</td>
+        <td>A one-line proof that needs only finite variance and <em>uncorrelated</em> terms. It gives a rate: the root mean square error is σ/√n.</td></tr>
+      <tr><td>Weak LLN (Chebyshev, Khinchin)</td><td><code>X̄<sub>n</sub> →<sup>P</sup> μ</code></td><td>P</td>
+        <td>Follows from the L² statement by Chebyshev: <code>P(|X̄<sub>n</sub> − μ| &gt; ε) ≤ σ²/(nε²)</code>. Khinchin: E|X| &lt; ∞ is enough. For a fixed large sample, the mean is probably close to μ.
+          This is the basis of <em>consistency</em> of estimators.</td></tr>
+      <tr><td>Strong LLN (Kolmogorov, Etemadi)</td><td><code>X̄<sub>n</sub> →<sup>a.s.</sup> μ ⇔ E|X| &lt; ∞</code></td><td>a.s.</td>
+        <td>A statement about the <em>whole infinite experiment</em>: with probability 1, the running average of <em>your</em> sequence of observations converges to μ. It justifies the frequency
+          interpretation of probability (the relative frequency of an event converges to its probability, as in the Lab 4 random walks) and Monte Carlo methods (Lab 6), where one long simulation is run and we need that
+          particular run to converge.</td></tr>
+      <tr><td>Central Limit Theorem (Lindeberg–Lévy)</td><td><code>Z<sub>n</sub> = √n (X̄<sub>n</sub> − μ)/σ →<sup>d</sup> N(0, 1)</code></td><td>d</td>
+        <td>Describes the <em>shape of the fluctuations</em> of X̄<sub>n</sub> around μ, at scale σ/√n. It can only be convergence in distribution: Z<sub>n</sub> and Z<sub>2n</sub> share half their terms and have
+          correlation 1/√2, so the sequence Z<sub>n</sub> keeps fluctuating and never settles to a limit variable. What converges is the probability <code>P(Z<sub>n</sub> ≤ z) → Φ(z)</code>, and that is what confidence intervals
+          and tests need. Lindeberg/Lyapunov extend the result to non-identical independent terms; Berry–Esseen gives the rate <code>sup|F<sub>n</sub> − Φ| ≤ 0.48·E|X − μ|³/(σ³√n)</code>.</td></tr>
+      <tr><td>Law of the iterated logarithm</td><td><code>limsup (S<sub>n</sub> − nμ)/√(2σ²n log log n) = 1</code> a.s.</td><td>a.s.</td>
+        <td>The a.s. envelope of the paths, between the LLN scale n and the CLT scale √n. Each path keeps crossing ±1.96σ√n infinitely often.</td></tr>
+      <tr><td>Glivenko–Cantelli</td><td><code>sup<sub>x</sub> |F̂<sub>n</sub>(x) − F(x)| →<sup>a.s.</sup> 0</code></td><td>a.s.</td>
+        <td>The empirical cdf learns the whole distribution. This justifies the bootstrap, the Kolmogorov–Smirnov test (Lab 4) and every plug-in estimator.</td></tr>
+      <tr><td>Consistency of estimators</td><td><code>θ̂<sub>n</sub> →<sup>P</sup> θ</code> (weak) or a.s. (strong)</td><td>P / a.s.</td>
+        <td>Minimal requirement for an estimator. A sufficient condition is MSE → 0 (L²): bias → 0 and variance → 0.</td></tr>
+      <tr><td>Asymptotic normality of the MLE</td><td><code>√n (θ̂<sub>n</sub> − θ) →<sup>d</sup> N(0, I(θ)<sup>−1</sup>)</code></td><td>d</td>
+        <td>Gives standard errors <code>1/√(n I(θ̂))</code>, Wald tests and confidence intervals. Its Bayesian twin is the Bernstein–von Mises theorem (§2.6).</td></tr>
+      <tr><td>Slutsky, continuous mapping, delta method</td><td>X<sub>n</sub> →<sup>d</sup> X, Y<sub>n</sub> →<sup>P</sup> c ⇒ X<sub>n</sub>Y<sub>n</sub> →<sup>d</sup> cX, …</td><td>d + P</td>
+        <td>This is how the modes work together. The t-statistic <code>√n(X̄<sub>n</sub> − μ)/s<sub>n</sub></code> is asymptotically N(0, 1) because the CLT gives d for the numerator and the LLN gives
+          <code>s<sub>n</sub> →<sup>P</sup> σ</code>. The delta method <code>√n(g(X̄<sub>n</sub>) − g(μ)) →<sup>d</sup> N(0, g′(μ)²σ²)</code> follows from a Taylor expansion plus Slutsky.</td></tr>
+      <tr><td>Pearson's χ² (Lab 7)</td><td><code>Σ (O − E)²/E →<sup>d</sup> χ²<sub>df</sub></code></td><td>d</td>
+        <td>A multivariate CLT on the cell counts plus the continuous mapping theorem.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>1.4 See the difference: four sequences</h3>
+  <p>For each sequence the page simulates <code>M</code> independent outcomes ω, each one a whole path <code>X<sub>1</sub>(ω), …, X<sub>N</sub>(ω)</code>. It then estimates the three quantities
+    that define a.s., P and L² convergence, and the cdf of X<sub>n</sub> for distributional convergence. The a.s. criterion uses the maximum over the <em>future</em> <code>k ≥ n</code>. With a finite horizon,
+    the maximum can only run up to N, so read it for <code>n ≪ N</code>: near the horizon, part of the future is missing.</p>
+  <form id="modes-form" class="keygen">
+    <label for="seq">Sequence</label><select id="seq"></select>
+    <label for="eps">ε</label><input id="eps" type="number" value="0.1" step="0.05" min="0.001">
+    <label for="hor">horizon N</label><input id="hor" type="number" value="1000" min="50" max="5000">
+    <label for="paths">paths M</label><input id="paths" type="number" value="2000" min="100" max="20000">
+    <label for="seed1">seed</label><input id="seed1" type="number" value="1" min="0">
+    <button type="submit">Simulate</button>
+  </form>
+  <div class="box"><p id="seq-note"></p></div>
+  <div class="plots">
+    <div><h4>Eight paths n ↦ X<sub>n</sub>(ω) (green band: X ± ε)</h4><canvas id="cv-paths"></canvas></div>
+    <div><h4>Probability of a large error: now vs ever again</h4><canvas id="cv-prob"></canvas></div>
+    <div><h4>Mean square error E|X<sub>n</sub> − X|² (log–log)</h4><canvas id="cv-mse"></canvas></div>
+    <div><h4>Distribution: empirical cdf of X<sub>n</sub> vs cdf of X</h4><canvas id="cv-cdf"></canvas></div>
+  </div>
+  <div class="scroll"><table id="tbl-modes" class="stats nw"></table></div>
+  <ul class="note">
+    <li><strong>A</strong>: the blue curve goes to 0 but the red one stays at 1. Each path is still hit once in every sweep, so no path converges. The difference between
+      "unlikely at time n" and "never again after time n" is the difference between P and a.s.</li>
+    <li><strong>B</strong>: red and blue coincide and go to 0 (each path has at most one run of spikes, at the start), but the MSE grows like n. Convergence in L² fails because of rare but huge values,
+      and so does L¹. This is why the L² route to the LLN needs finite variance.</li>
+    <li><strong>C</strong>: the cdfs coincide exactly with Φ for every n, yet the probability of a large error stays at P(|X| &gt; ε/2) ≈ 0.96 (ε = 0.1) at every odd n.</li>
+    <li><strong>D</strong>: everything goes to 0, the MSE along the slope −1 (σ²/n), and the cdf of X̄<sub>n</sub> becomes a step at μ = 1.</li>
+  </ul>
+
+  <h3>1.5 Why √n?</h3>
+  <p>The key fact is the <strong>variance of a sum</strong>:</p>
+  <div class="eq">
+    Var(S<sub>n</sub>) = Σ<sub>i</sub> Var(X<sub>i</sub>) + 2 Σ<sub>i&lt;j</sub> Cov(X<sub>i</sub>, X<sub>j</sub>)<br>
+    if the X<sub>i</sub> are independent (uncorrelated is enough) with variance σ²:&nbsp;&nbsp;<strong>Var(S<sub>n</sub>) = nσ²</strong>,&nbsp;&nbsp;sd(S<sub>n</sub>) = σ√n,&nbsp;&nbsp;<strong>sd(X̄<sub>n</sub>) = σ/√n</strong>
+  </div>
+  <ul>
+    <li><strong>Variances add, standard deviations do not.</strong> Independent errors partly cancel: some are positive and some negative. The sum of n terms has typical size √n (not n) times
+      the size of one term. Geometrically, centred variables are vectors in L² with length sd and inner product Cov. Independence makes them <em>orthogonal</em>, and by Pythagoras
+      the length of a sum of n orthogonal vectors of length σ is <code>√(nσ²) = σ√n</code>. A sum of perfectly correlated (parallel) vectors would have length nσ.</li>
+    <li><strong>√n is the only scale with a non-trivial limit.</strong> Look at <code>n<sup>α</sup>(X̄<sub>n</sub> − μ)</code>, whose variance is <code>σ² n<sup>2α−1</sup></code>.
+      With α = 0 it goes to 0: this is the LLN, and the fluctuations disappear. With α &gt; ½ it blows up. Only with <strong>α = ½</strong> is the variance constant (σ²), and there the CLT says what the
+      limit looks like: a normal, whatever the distribution of the X<sub>i</sub>. The LLN and the CLT are therefore two views of the same sum: <code>S<sub>n</sub> = nμ + σ√n·Z<sub>n</sub> + …</code>,
+      with a first-order term nμ (LLN) and a second-order term of size √n (CLT). Lab 4 plotted S<sub>n</sub>, S<sub>n</sub>/n and S<sub>n</sub>/√n for exactly this reason.</li>
+    <li><strong>In statistical inference</strong>, σ/√n is the <em>standard error</em> of the mean, and it appears everywhere:
+      <ul>
+        <li>confidence interval <code>x̄ ± z<sub>α/2</sub>·s/√n</code>, test statistics <code>z = √n(x̄ − μ<sub>0</sub>)/σ</code> and <code>t = √n(x̄ − μ<sub>0</sub>)/s</code>;</li>
+        <li>sample size: to get a margin of error E you need <code>n = (z σ / E)²</code>. Precision grows only like √n, so <strong>halving the error costs four times the data</strong>
+          (one more decimal digit costs a factor of 100);</li>
+        <li>Monte Carlo error is <code>σ/√N</code> in any dimension (Lab 6), which is why it is slow but does not suffer from the curse of dimensionality;</li>
+        <li>power: with a fixed effect δ, the test statistic grows like <code>√n·δ/σ</code>, so any non-zero effect becomes "significant" with enough data (Lab 7, §3.4);</li>
+        <li>the MLE, the sample proportion (<code>√(p(1−p)/n)</code>), regression coefficients and the posterior sd (§2.6) all shrink like 1/√n.</li>
+      </ul></li>
+    <li><strong>The role of independence.</strong> The √n rate comes from the covariance terms vanishing. When they do not:
+      <ul>
+        <li><em>Weak dependence</em>, e.g. an AR(1) with lag-one correlation ρ: <code>Var(X̄<sub>n</sub>) ≈ (σ²/n)·(1+ρ)/(1−ρ)</code>. The rate is still √n, but each observation is worth less:
+          the <strong>effective sample size</strong> is <code>n<sub>eff</sub> = n(1−ρ)/(1+ρ)</code> (with ρ = 0.9, 1000 observations are worth about 53 independent ones). Ignoring the correlation gives standard
+          errors that are too small and confidence intervals that are too narrow. This is a common problem with time series, clustered data, repeated measures and MCMC output.</li>
+        <li><em>Strong dependence</em>, e.g. a common factor shared by all terms (equicorrelation ρ): <code>Var(X̄<sub>n</sub>) = ρσ² + (1−ρ)σ²/n → ρσ²</code>. More data cannot remove the common
+          component, and X̄<sub>n</sub> does not even converge to μ: <strong>no LLN</strong>. Examples are a biased instrument, a shared environment, or a polling error common to all respondents.</li>
+        <li><em>Long memory</em> (correlations decaying like k<sup>2H−2</sup>, ½ &lt; H &lt; 1): sd(X̄<sub>n</sub>) ∝ n<sup>H−1</sup>, slower than 1/√n.</li>
+        <li><em>No finite variance</em>: for i.i.d. Cauchy, X̄<sub>n</sub> has exactly the same Cauchy law as X<sub>1</sub>. Averaging does not help at all: there is no LLN and no CLT.
+          For α-stable laws the scale is n<sup>1/α</sup> instead of √n. Independence alone is not enough; the variance must also be finite.</li>
+        <li>Not every estimator has rate √n even with i.i.d. data: the maximum of n Uniform(0, θ) draws converges at rate n, kernel density estimators at n<sup>2/5</sup>.</li>
+      </ul></li>
+  </ul>
+
+  <h3>1.6 Simulation: the spread of X̄<sub>n</sub> and the distribution of √n(X̄<sub>n</sub> − μ)</h3>
+  <p>For each model, simulate R independent series of length 4096 and record X̄<sub>n</sub> at <code>n = 1, 2, 4, …, 4096</code>. All finite-variance models have σ² = 1, so i.i.d.
+    data would give exactly <code>1/√n</code> (grey line).</p>
+  <form id="scale-form" class="keygen">
+    <label for="model">Model</label><select id="model"></select>
+    <label for="rho">ρ</label><input id="rho" type="number" value="0.5" min="0" max="0.99" step="0.05">
+    <label for="reps">replications R</label><input id="reps" type="number" value="2000" min="200" max="20000">
+    <label for="seed2">seed</label><input id="seed2" type="number" value="7" min="0">
+    <label for="hist-n">histogram at n =</label><select id="hist-n"></select>
+    <button type="submit">Simulate</button>
+  </form>
+  <div class="plots">
+    <div><h4>Spread of X̄<sub>n</sub> vs n (log–log)</h4><canvas id="cv-scale"></canvas></div>
+    <div><h4>Histogram of √n(X̄<sub>n</sub> − μ)/σ vs N(0, 1)</h4><canvas id="cv-hist"></canvas></div>
+  </div>
+  <div class="scroll">
+    <table class="stats nw">
+      <thead><tr><th>n</th><th id="th-spread">sd(X̄<sub>n</sub>)</th><th>theory √Var(X̄<sub>n</sub>)</th><th>spread × √n</th><th>n<sub>eff</sub> = σ²/Var(X̄<sub>n</sub>)</th></tr></thead>
+      <tbody id="tbl-scale"></tbody>
+    </table>
+  </div>
+  <ul class="note">
+    <li><strong>i.i.d. Exp(1)</strong>: the points follow the slope −½ and <code>sd × √n ≈ σ = 1</code> for every n. The histogram is visibly skewed at n = 1–4 (Exp(1) is skewed) and
+      normal by n = 64: the CLT at work.</li>
+    <li><strong>AR(1), ρ = 0.5</strong>: still slope −½, but shifted up by <code>√((1+ρ)/(1−ρ)) = √3 ≈ 1.73</code>. n<sub>eff</sub> ≈ n/3, and the histogram is normal but wider than N(0, 1).
+      Standardizing with the naive σ/√n would reject a true hypothesis far more often than 5% of the time. Try ρ = 0.9.</li>
+    <li><strong>Equicorrelated</strong>: the curve flattens at <code>√ρ</code>, and n<sub>eff</sub> stops growing at <code>1/ρ</code>. Without independence there is no LLN.</li>
+    <li><strong>Cauchy</strong>: the spread (IQR/1.349, since the sd does not exist) stays flat at about 1.5 for every n. The mean of 4096 Cauchy values is as uncertain as a single value.</li>
+  </ul>
+
+  <h2>Part II — Conditional probability, Bayes' theorem and inference</h2>
+
+  <h3>2.1 Conditional probability</h3>
+  <div class="eq">
+    P(A | B) = P(A ∩ B) / P(B),&nbsp;&nbsp;P(B) &gt; 0<br>
+    multiplication rule:&nbsp;&nbsp;P(A ∩ B) = P(A | B) P(B) = P(B | A) P(A)<br>
+    total probability:&nbsp;&nbsp;P(B) = Σ<sub>i</sub> P(B | A<sub>i</sub>) P(A<sub>i</sub>)&nbsp;&nbsp;for a partition A<sub>1</sub>, …, A<sub>k</sub> of Ω
+  </div>
+  <ul>
+    <li><strong>In probability theory</strong>, conditioning on B means restricting the sample space to B and renormalizing: <code>P(· | B)</code> is itself a probability measure. Independence
+      (Lab 7) is the special case <code>P(A | B) = P(A)</code>. Conditional distributions and conditional expectations <code>E[X | Y]</code> are the building blocks of Markov chains, martingales, regression
+      (<code>E[Y | X = x]</code> is the best predictor in L²) and the tower rule <code>E[X] = E[E[X | Y]]</code>.</li>
+    <li><strong>In statistics</strong>, almost everything is conditional on a model. A statistical model is a family of conditional distributions <code>f(x | θ)</code> of the data given the parameter. A
+      p-value is <code>P(data at least this extreme | H<sub>0</sub>)</code>, a sampling distribution is conditional on θ, and a power is <code>P(reject | H<sub>1</sub>)</code>.</li>
+    <li><strong>Conditioning is not symmetric</strong>: <code>P(A | B) ≠ P(B | A)</code> in general. Confusing the two is the <em>prosecutor's fallacy</em>
+      ("the probability of this evidence if the defendant is innocent is 1 in a million, so the probability that the defendant is innocent is 1 in a million") and the most common misreading of a p-value:
+      <code>P(data | H<sub>0</sub>)</code> is not <code>P(H<sub>0</sub> | data)</code>. Bayes' theorem is the rule that turns one into the other, and it needs one more ingredient, the prior <code>P(H<sub>0</sub>)</code>.</li>
+  </ul>
+
+  <h3>2.2 Bayes' theorem</h3>
+  <p>Writing the multiplication rule both ways and dividing by P(E) gives, for hypotheses <code>H<sub>1</sub>, …, H<sub>k</sub></code> forming a partition and observed evidence E:</p>
+  <div class="eq">
+    P(H<sub>i</sub> | E) = P(E | H<sub>i</sub>) P(H<sub>i</sub>) / Σ<sub>j</sub> P(E | H<sub>j</sub>) P(H<sub>j</sub>)<br>
+    for a continuous parameter θ with data x:&nbsp;&nbsp;<strong>π(θ | x) = f(x | θ) π(θ) / m(x)</strong>,&nbsp;&nbsp;m(x) = ∫ f(x | θ′) π(θ′) dθ′<br>
+    <strong>posterior ∝ likelihood × prior</strong><br>
+    odds form:&nbsp;&nbsp;P(H<sub>1</sub> | x)/P(H<sub>0</sub> | x) = [ f(x | H<sub>1</sub>)/f(x | H<sub>0</sub>) ] × P(H<sub>1</sub>)/P(H<sub>0</sub>)&nbsp;&nbsp;&nbsp;(posterior odds = Bayes factor × prior odds)<br>
+    log form:&nbsp;&nbsp;log π(θ | x) = log π(θ) + log f(x | θ) − log m(x)&nbsp;&nbsp;&nbsp;(evidence adds up)
+  </div>
+
+  <h3>2.3 The three components</h3>
+  <div class="scroll">
+  <table class="stats">
+    <thead><tr><th>Component</th><th>What it is</th><th>Where it comes from</th><th>Remarks</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prior</strong> π(θ)</td><td>The uncertainty about θ <em>before</em> seeing the data, as a probability distribution.</td>
+        <td>Previous studies, expert knowledge, physical constraints (θ ∈ [0, 1], σ &gt; 0), symmetry, or a deliberately "weak" reference choice (flat, Jeffreys <code>π ∝ √I(θ)</code>).</td>
+        <td>The most criticized ingredient. In Bayesian statistics θ is treated as random because it is <em>unknown</em>, not necessarily because it varies. A prior with π(θ<sub>0</sub>) = 0 can never be corrected by data
+          (Cromwell's rule).</td></tr>
+      <tr><td><strong>Likelihood</strong> L(θ; x) = f(x | θ)</td><td>The probability (density) of the <em>observed</em> data under each value of θ, read as a function of θ with x fixed.</td>
+        <td>The statistical model: binomial counts, normal measurements, Poisson arrivals, …</td>
+        <td>The data enter the analysis only through the likelihood (<em>likelihood principle</em>). It is <strong>not</strong> a distribution over θ: it does not integrate to 1, and only ratios
+          <code>L(θ<sub>1</sub>)/L(θ<sub>0</sub>)</code> are meaningful. It is shared with frequentist statistics (MLE, likelihood-ratio tests). For i.i.d. data it is a product, so log-likelihoods add.</td></tr>
+      <tr><td><strong>Posterior</strong> π(θ | x)</td><td>The updated uncertainty about θ <em>after</em> seeing the data.</td>
+        <td>Prior × likelihood, renormalized by the evidence m(x).</td>
+        <td>Contains everything needed for inference: point estimates (posterior mean minimizes squared loss, median absolute loss, MAP is the mode), credible intervals
+          (<code>P(θ ∈ [a, b] | x) = 0.95</code>, which is literally what a confidence interval is often misread as saying), probabilities of hypotheses, and predictions for new data via the
+          <em>posterior predictive</em> <code>f(x̃ | x) = ∫ f(x̃ | θ) π(θ | x) dθ</code>.</td></tr>
+      <tr><td>Evidence m(x)</td><td>The marginal probability of the data, averaged over the prior.</td><td>Law of total probability.</td>
+        <td>A normalizing constant for estimation, but central for <em>comparing models</em> (Bayes factors). It is also the expensive part to compute, which is why MCMC methods sample from the posterior without computing it.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>2.4 Updating, and why it is central</h3>
+  <ul>
+    <li><strong>Sequential learning.</strong> With conditionally independent data <code>x<sub>1</sub>, x<sub>2</sub></code>:
+      <code>π(θ | x<sub>1</sub>, x<sub>2</sub>) ∝ f(x<sub>2</sub> | θ) · [ f(x<sub>1</sub> | θ) π(θ) ] ∝ f(x<sub>2</sub> | θ) · π(θ | x<sub>1</sub>)</code>:
+      <em>yesterday's posterior is today's prior</em>. Updating one observation at a time, in any order, or all at once gives the same answer. Learning is coherent and cumulative,
+      which suits spam filters, intrusion detectors, recommender systems, clinical trials with interim analyses, sensor fusion and Kalman filters.</li>
+    <li><strong>Probability statements about what we want to know.</strong> Frequentist methods give <code>P(data | θ)</code>-type statements (p-values, coverage over repeated samples).
+      The posterior answers the question that is usually asked: "given what I observed, how probable is it that θ &gt; 0.5?"</li>
+    <li><strong>Prior information can be used</strong>, which matters when data are scarce or expensive. Uncertainty propagates naturally: the posterior of any function g(θ) and predictions
+      come straight from the posterior, without delta methods.</li>
+    <li><strong>Decisions</strong>: combined with a loss function, the posterior gives optimal decisions (minimize posterior expected loss). Hierarchical models ("borrowing strength" across
+      groups) and regularization (ridge and lasso are MAP estimates with normal and Laplace priors) are Bayesian in nature.</li>
+    <li>It is only <em>part</em> of statistical inference. The frequentist approach (sampling distributions, p-values, confidence intervals, Labs 4–7) does not use priors and
+      evaluates procedures by their long-run behaviour over repeated samples. The two answers often agree numerically for large n (§2.6).</li>
+  </ul>
+
+  <h3>2.5 Example 1 — a reliable alarm for a rare event (the base-rate fallacy)</h3>
+  <p>An intrusion-detection system (or a medical screening test) flags real attacks with <em>sensitivity</em> <code>P(+ | H)</code> and raises false alarms on normal traffic with
+    <em>false-positive rate</em> <code>P(+ | ¬H)</code>. The <em>prior</em> is the base rate <code>P(H)</code> of attacks among the events screened. What is the probability that an alarm is a real attack?</p>
+  <form id="diag-form" class="keygen">
+    <label for="prev">prior P(H)</label><input id="prev" type="number" value="0.001" step="0.0005" min="0.000001" max="0.999">
+    <label for="sens">sensitivity P(+|H)</label><input id="sens" type="number" value="0.99" step="0.01" min="0.001" max="1">
+    <label for="fpr">false-positive rate P(+|¬H)</label><input id="fpr" type="number" value="0.01" step="0.005" min="0.000001" max="0.999">
+    <button type="submit">Update</button>
+  </form>
+  <div class="plots">
+    <div>
+      <h4>Natural frequencies</h4>
+      <div class="scroll"><table id="tbl-diag" class="stats nw"></table></div>
+      <div id="diag-out"></div>
+      <h4>Repeated independent tests: each posterior becomes the next prior</h4>
+      <div class="scroll"><table class="stats nw"><thead><tr><th>positive tests in a row</th><th>posterior odds</th><th>P(H | all positive)</th></tr></thead><tbody id="tbl-diag-seq"></tbody></table></div>
+    </div>
+    <div><h4>Posterior P(H | +) as a function of the prior</h4><canvas id="cv-ppv"></canvas></div>
+  </div>
+  <ul class="note">
+    <li>With a 99%-sensitive, 99%-specific detector and 1 attack in 1000 events, an alarm is real only about <strong>9%</strong> of the time: 99 true alarms are drowned among 999 false
+      ones. The likelihood ratio of 99 is strong evidence, but it multiplies prior odds of 1:999. The test is good; the prior is small.</li>
+    <li>The <strong>same test and the same data</strong> lead to opposite conclusions with different priors: at P(H) = 0.2 an alarm is real 96% of the time. Doctors confirm a positive
+      screening with a second test; analysts correlate an alarm with other signals. A second independent positive multiplies the odds by 99 again, giving about 91%.</li>
+    <li>Ignoring the base rate (reading <code>P(+ | H) = 99%</code> as <code>P(H | +)</code>) is the base-rate fallacy. In security it explains alert fatigue in large networks, and it is why
+      mass screening for rare traits (terrorists, rare diseases) gives mostly false positives.</li>
+  </ul>
+
+  <h3>2.6 Example 2 — estimating a success probability: Beta prior × binomial likelihood</h3>
+  <p>An attacker succeeds on each system independently with unknown probability θ (the Bernoulli scores of Lab 4). We observe k successes in n attempts. The likelihood is
+    <code>L(θ) ∝ θ<sup>k</sup>(1−θ)<sup>n−k</sup></code>. With a <code>Beta(a, b)</code> prior <code>π(θ) ∝ θ<sup>a−1</sup>(1−θ)<sup>b−1</sup></code>, the posterior is again a Beta (a <em>conjugate</em> prior):</p>
+  <div class="eq">
+    π(θ | k) ∝ θ<sup>k</sup>(1−θ)<sup>n−k</sup> · θ<sup>a−1</sup>(1−θ)<sup>b−1</sup>&nbsp;&nbsp;⇒&nbsp;&nbsp;<strong>θ | k ~ Beta(a + k, b + n − k)</strong><br>
+    E[θ | k] = (a + k)/(a + b + n) = w·a/(a + b) + (1 − w)·k/n,&nbsp;&nbsp;w = (a + b)/(a + b + n)<br>
+    sd(θ | k) ≈ √(θ̂(1 − θ̂)/n) for large n
+  </div>
+  <p>The prior acts like <code>a + b</code> <em>pseudo-observations</em> (a successes and b failures) added to the real ones. The posterior mean is a weighted average of the prior mean and
+    the MLE, and the weight of the prior <code>w</code> goes to 0 as n grows.</p>
+  <form id="beta-form" class="keygen">
+    <label for="prior">Prior</label><select id="prior"></select>
+    <span id="custom-prior" hidden><label for="prior-a">a</label> <input id="prior-a" type="number" value="2" step="0.5" min="0.01"> <label for="prior-b">b</label> <input id="prior-b" type="number" value="2" step="0.5" min="0.01"></span>
+    <label for="theta">true θ</label><input id="theta" type="number" value="0.3" step="0.05" min="0" max="1">
+    <label for="nobs">n</label><input id="nobs" type="number" value="20" min="0" max="100000">
+    <label for="seed3">seed</label><input id="seed3" type="number" value="3" min="0">
+    <button type="submit">Update</button>
+  </form>
+  <div class="plots">
+    <div><h4>Prior, likelihood and posterior</h4><canvas id="cv-beta"></canvas></div>
+    <div><h4>Sequential updating on the same data stream: posterior mean (and 95% band for the chosen prior)</h4><canvas id="cv-seq"></canvas></div>
+  </div>
+  <div class="scroll"><table class="stats"><tbody id="tbl-beta"></tbody></table></div>
+  <h4>Same data, five priors</h4>
+  <div class="scroll">
+    <table class="stats nw">
+      <thead><tr><th>Prior</th><th>prior mean</th><th>posterior mean</th><th>95% credible interval</th><th>weight w of the prior</th><th>P(θ &gt; 0.5 | data)</th></tr></thead>
+      <tbody id="tbl-priors"></tbody>
+    </table>
+  </div>
+  <ul class="note">
+    <li><strong>Small n, the prior matters</strong>: with n = 20 the "confident and wrong" Beta(40, 10) prior still puts the posterior mean at about 0.67 when the data say 0.35. Its 50
+      pseudo-observations outweigh the 20 real ones, and the conclusion "θ is probably above 0.5" comes from the prior, not the data. A correct informative prior instead gives a narrower
+      and more accurate interval than the flat prior: <strong>shrinkage</strong> helps when the prior is right and hurts when it is wrong.</li>
+    <li><strong>Large n, the data win</strong>: set n = 1000 or 10000. Every posterior concentrates around the true θ, the curves in the right plot merge, and the credible interval almost
+      coincides with the frequentist Wald/Wilson interval. This is the <strong>Bernstein–von Mises theorem</strong>: for regular models and priors positive at θ<sub>0</sub>,
+      <code>π(θ | x<sub>1..n</sub>) ≈ N(θ̂<sub>n</sub>, I(θ̂<sub>n</sub>)<sup>−1</sup>/n)</code>. The posterior converges (in distribution, after centring and scaling by √n) to the same normal as the MLE, and its
+      sd shrinks like <strong>1/√n</strong> (see "√n·sd" in the table). This is where Part I and Part II meet.</li>
+    <li>Flat and Jeffreys priors give results close to the MLE even for small n, but they are not "no information": a flat prior on θ is not flat on log(θ/(1−θ)). With k = 0, the MLE 0/n = 0 is
+      absurd as an estimate, while the posterior mean (a)/(a+b+n) stays positive. With the uniform prior this is Laplace's rule of succession, <code>(k+1)/(n+2)</code>.</li>
+  </ul>
+
+  <h3>2.7 Example 3 — breaking the Caesar cipher as Bayesian inference (Lab 3 revisited)</h3>
+  <p>In Lab 3 we broke the Caesar cipher by choosing the key that minimized a χ² distance from English letter frequencies. The Bayesian version treats the key k as an unknown parameter
+    with 26 possible values. The <em>prior</em> is P(k) (uniform, or favouring popular keys). The <em>likelihood</em> of the ciphertext letters c<sub>1</sub>, …, c<sub>m</sub> under key k is
+    <code>Π<sub>t</sub> p<sub>English</sub>(c<sub>t</sub> − k mod 26)</code>, with letter probabilities estimated from the Lab 3 reference corpus. The <em>posterior</em> is a full
+    probability distribution over the keys, updated letter by letter:</p>
+  <div class="eq">P(k | c<sub>1..m</sub>) ∝ P(k | c<sub>1..m−1</sub>) · p<sub>English</sub>(c<sub>m</sub> − k)</div>
+  <div class="keygen">
+    <label for="cz-prior">Prior</label>
+    <select id="cz-prior"><option value="uniform">uniform: 1/26 each</option><option value="lazy">"lazy users": ROT13 and small shifts more likely</option></select>
+    <label for="cz-m">letters used</label><input id="cz-m" type="range" min="1" max="60" value="5"><span id="cz-mval" class="note"></span>
+  </div>
+  <textarea id="cz-text" spellcheck="false" aria-label="Ciphertext"></textarea>
+  <p id="cz-out"></p>
+  <div class="plots"><div><h4>Prior and posterior over the 26 keys</h4><canvas id="cv-caesar"></canvas></div></div>
+  <div class="scroll">
+    <table class="stats nw">
+      <thead><tr><th>letters m</th><th>1st key</th><th>2nd key</th><th>3rd key</th><th>posterior entropy (log₂26 = 4.70 bits at start)</th></tr></thead>
+      <tbody id="tbl-caesar"></tbody>
+    </table>
+  </div>
+  <ul class="note">
+    <li>With the default text (key 7), a handful of letters is often enough for the posterior to favour the right key. After about 15–20 letters it is essentially certain: the entropy
+      falls from 4.7 bits to almost 0. Lab 3 needed roughly the same text length for the χ² attack to be reliable. The two methods use the same information, but the posterior also tells us
+      <em>how sure</em> we are, which a χ² ranking cannot.</li>
+    <li>The "lazy users" prior speeds up recovery when the key really is popular, and slows it down slightly otherwise. Either way it is soon overwhelmed by the
+      likelihood, because each letter contributes a new factor while the prior is counted only once.</li>
+  </ul>
+
+  <h3>2.8 Advantages, limitations, and the influence on conclusions</h3>
+  <div class="scroll">
+  <table class="stats">
+    <thead><tr><th>Advantages</th><th>Limitations</th></tr></thead>
+    <tbody><tr>
+      <td><ul>
+        <li>Direct probability statements about parameters and hypotheses; credible intervals mean what people think confidence intervals mean.</li>
+        <li>Coherent sequential updating; no need to fix the sample size in advance (the likelihood principle makes optional stopping harmless for the posterior).</li>
+        <li>Uses prior knowledge explicitly and transparently, and works well with small samples, rare events and many related groups (hierarchical models).</li>
+        <li>Full predictive distributions and natural decision making under a loss function.</li>
+        <li>Regularizes ill-posed problems (k = 0 successes, separation in logistic regression, more parameters than observations).</li>
+      </ul></td>
+      <td><ul>
+        <li><strong>Subjectivity</strong>: different priors give different answers, especially with little data (§2.6). Results should come with a <em>sensitivity analysis</em> over reasonable priors.</li>
+        <li>"Uninformative" priors do not exist in an absolute sense: flatness depends on the parametrization, and improper priors can give improper posteriors.</li>
+        <li><strong>Hypothesis testing is prior-sensitive</strong>: Bayes factors depend strongly on the prior spread under H<sub>1</sub>, even for large n. In <em>Lindley's paradox</em>, a p-value
+          of 0.01 can coexist with a posterior that favours H<sub>0</sub>.</li>
+        <li>Computation: outside conjugate models the posterior needs numerical integration or MCMC, which can be slow and needs convergence checks.</li>
+        <li>The <strong>likelihood is also an assumption</strong>: a wrong model (independence assumed for correlated data, as in §1.6) gives a confidently wrong posterior that no prior can fix.</li>
+        <li>No automatic guarantee of long-run error rates (coverage, type I error) unless they are checked.</li>
+      </ul></td>
+    </tr></tbody>
+  </table>
+  </div>
+  <p><strong>Influence on statistical conclusions.</strong> The posterior is a compromise whose balance is set by the relative amount of information. The prior counts as <code>a + b</code>
+    pseudo-observations (or, for a normal mean with known σ², as a precision <code>1/τ<sub>0</sub>²</code> against the data precision <code>n/σ²</code>: the posterior mean is
+    <code>(μ<sub>0</sub>/τ<sub>0</sub>² + n x̄/σ²)/(1/τ<sub>0</sub>² + n/σ²)</code>). With few data, or with priors on rare events as in §2.5, the prior can dominate and even reverse a conclusion. With many
+    independent data, the likelihood grows like a product of n terms while the prior stays fixed, so the posterior forgets the prior (Bernstein–von Mises) and Bayesian and frequentist
+    answers agree up to <code>O(1/√n)</code>. The exceptions are priors that exclude the truth (zero prior probability can never be updated) and model comparison, where the prior keeps mattering.
+    The good practice is the same in both schools: state the model and the prior, show how the conclusions change when they change, and report how much the data actually moved the prior.</p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'labs/lab3/corpus.js' %}"></script>
+  <script src="{% static 'labs/lab8/conv.js' %}"></script>
+  <script src="{% static 'labs/lab8/bayes.js' %}"></script>
+  <script src="{% static 'labs/lab8/ui.js' %}"></script>
+{% endblock %}

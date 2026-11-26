@@ -54,6 +54,13 @@ LABS = [
         "description": "From raw bivariate records (X, F) to the contingency table, marginal and conditional frequencies, expected "
         "frequencies under independence, Pearson's χ² and its p-value; then association versus causality and Simpson's paradox.",
     },
+    {
+        "slug": "lab8",
+        "title": "Lab 8",
+        "subtitle": "HMWK 8 — Modes of convergence, √n, and Bayesian updating",
+        "description": "Almost sure, in probability, L² and in distribution: definitions, counterexamples simulated path by path, their role in the LLN "
+        "and the CLT, and why √n comes from the additivity of variance; then prior × likelihood = posterior on alarms, Beta–Binomial and Caesar keys.",
+    },
 ]
 
 
