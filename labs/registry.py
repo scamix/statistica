@@ -61,6 +61,13 @@ LABS = [
         "description": "Almost sure, in probability, L² and in distribution: definitions, counterexamples simulated path by path, their role in the LLN "
         "and the CLT, and why √n comes from the additivity of variance; then prior × likelihood = posterior on alarms, Beta–Binomial and Caesar keys.",
     },
+    {
+        "slug": "lab9",
+        "title": "Lab 9",
+        "subtitle": "HMWK 9 — Correlation, the two regression lines, and independence",
+        "description": "Covariance and Pearson's r, the least-squares problem solved for a and b, both regression lines on any dataset with the check that r is "
+        "the geometric mean of the two regression coefficients; then the proof that independence implies uncorrelation, and why the converse fails.",
+    },
 ]
 
 

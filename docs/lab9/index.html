@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 9 &middot; HMWK 9 — Correlation, the two regression lines, and independence</title>
+  <link rel="stylesheet" href="/statistica/static/labs/style.css">
+  
+  <style>
+    .keygen { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .keygen input, .keygen select { padding: 0.35rem; font: inherit; }
+    .keygen input[type="number"] { width: 6rem; }
+    .keygen input.wide { width: 14rem; }
+    .keygen button { padding: 0.4rem 0.9rem; font: inherit; cursor: pointer; }
+    .keygen[hidden], div[hidden], span[hidden] { display: none; }
+    textarea { width: 100%; min-height: 9rem; font-family: monospace; font-size: 0.85rem; padding: 0.4rem; box-sizing: border-box; }
+    .note { color: var(--muted); font-size: 0.9rem; }
+    .warn { color: #b3361b; }
+    .scroll { overflow-x: auto; }
+    .stats { border-collapse: collapse; font-size: 0.9rem; }
+    .stats.nw td { white-space: nowrap; }
+    .stats th, .stats td { text-align: left; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .stats tr.tot td, .stats tr.tot th, .stats td.tot { font-weight: 600; background: var(--surface); }
+    .eq { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; font-family: monospace; line-height: 1.7; }
+    .proof { border-left: 3px solid var(--border); padding: 0.1rem 0 0.1rem 1rem; margin: 0.5rem 0 1rem; }
+    .proof::after { content: "∎"; display: block; text-align: right; color: var(--muted); }
+    pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; overflow-x: auto; }
+    canvas { width: 100%; height: 340px; display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+    .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
+    .plots h4, .grid2 h4 { margin: 0.5rem 0 0.25rem; font-size: 0.95rem; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; align-items: start; }
+  </style>
+
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/statistica/">Statistics Labs</a>
+    <nav>
+      
+        <a href="/statistica/lab1/"
+           >Lab 1</a>
+      
+        <a href="/statistica/lab2/"
+           >Lab 2</a>
+      
+        <a href="/statistica/lab3/"
+           >Lab 3</a>
+      
+        <a href="/statistica/lab4/"
+           >Lab 4</a>
+      
+        <a href="/statistica/lab5/"
+           >Lab 5</a>
+      
+        <a href="/statistica/lab6/"
+           >Lab 6</a>
+      
+        <a href="/statistica/lab7/"
+           >Lab 7</a>
+      
+        <a href="/statistica/lab8/"
+           >Lab 8</a>
+      
+        <a href="/statistica/lab9/"
+           aria-current="page">Lab 9</a>
+      
+    </nav>
+  </header>
+
+  <main class="container">
+    
+  <p class="breadcrumb"><a href="/statistica/">&larr; All labs</a></p>
+  <h1>Lab 9: HMWK 9 — Correlation, the two regression lines, and independence</h1>
+  <p class="lead">Covariance and Pearson&#x27;s r, the least-squares problem solved for a and b, both regression lines on any dataset with the check that r is the geometric mean of the two regression coefficients; then the proof that independence implies uncorrelation, and why the converse fails.</p>
+
+  <article class="lab-body">
+    
+  <h2>1 — Correlation</h2>
+
+  <h3>1.1 From covariance to the correlation coefficient</h3>
+  <p>Observe <code>n</code> units and record two numerical characters, giving pairs <code>(x<sub>1</sub>, y<sub>1</sub>), …, (x<sub>n</sub>, y<sub>n</sub>)</code>. In the scatter plot each unit is a point; the
+    centroid <code>(x̄, ȳ)</code> splits the plane into four quadrants. A point in the first or third quadrant (both coordinates above, or both below, their means) has
+    <code>(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) &gt; 0</code>; in the second or fourth, the product is negative. Averaging these products gives the <strong>covariance</strong>:</p>
+  <div class="eq">
+    σ<sub>xy</sub> = (1/n) Σ<sub>i</sub> (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) = (1/n) Σ<sub>i</sub> x<sub>i</sub>y<sub>i</sub> − x̄ ȳ&nbsp;&nbsp;&nbsp;&nbsp;
+    (random variables: Cov(X, Y) = E[(X − μ<sub>X</sub>)(Y − μ<sub>Y</sub>)] = E[XY] − E[X]E[Y])<br>
+    Shorthand used below: S<sub>xx</sub> = Σ(x<sub>i</sub> − x̄)², S<sub>yy</sub> = Σ(y<sub>i</sub> − ȳ)², S<sub>xy</sub> = Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ), so σ<sub>x</sub>² = S<sub>xx</sub>/n, σ<sub>xy</sub> = S<sub>xy</sub>/n.
+  </div>
+  <p>Its sign tells the direction of the linear trend, but its size depends on the units: measuring <code>x</code> in centimetres instead of metres multiplies
+    <code>σ<sub>xy</sub></code> by 100. Dividing by both standard deviations removes the units and gives <strong>Pearson's correlation coefficient</strong>:</p>
+  <div class="eq">
+    <strong>r = σ<sub>xy</sub> / (σ<sub>x</sub> σ<sub>y</sub>) = S<sub>xy</sub> / √(S<sub>xx</sub> S<sub>yy</sub>)</strong> = (1/n) Σ<sub>i</sub> z<sub>x,i</sub> z<sub>y,i</sub>,&nbsp;&nbsp;&nbsp;z<sub>x,i</sub> = (x<sub>i</sub> − x̄)/σ<sub>x</sub>,&nbsp;&nbsp;z<sub>y,i</sub> = (y<sub>i</sub> − ȳ)/σ<sub>y</sub><br>
+    population: ρ = Cov(X, Y) / (σ<sub>X</sub> σ<sub>Y</sub>)
+  </div>
+  <p>So <code>r</code> is the covariance of the standardized variables. Whether we divide by <code>n</code> or by <code>n − 1</code> makes no difference: the factor cancels.</p>
+
+  <h3>1.2 Properties</h3>
+  <ul>
+    <li><strong>Symmetric</strong>: <code>r<sub>xy</sub> = r<sub>yx</sub></code>.</li>
+    <li><strong>Invariant under linear changes of scale</strong>: if <code>u = α + βx</code> and <code>v = γ + δy</code> with <code>βδ &gt; 0</code> then <code>r<sub>uv</sub> = r<sub>xy</sub></code>; with <code>βδ &lt; 0</code> only the sign flips.
+      (The deviations become <code>β(x<sub>i</sub> − x̄)</code> and <code>δ(y<sub>i</sub> − ȳ)</code>, so numerator and denominator are both multiplied by <code>βδ</code> and <code>|βδ|</code>.)</li>
+    <li><strong>Bounded</strong>: <code>−1 ≤ r ≤ 1</code>, and <code>|r| = 1</code> exactly when all the points lie on one line (not horizontal or vertical).</li>
+    <li><strong>Measures linear association only</strong>: <code>r = 0</code> means no <em>linear</em> trend, not no relationship (§4.3, and the parabola dataset below).</li>
+  </ul>
+  <p><strong>Proof that |r| ≤ 1</strong> (Cauchy–Schwarz). Write <code>u<sub>i</sub> = x<sub>i</sub> − x̄</code>, <code>v<sub>i</sub> = y<sub>i</sub> − ȳ</code>. For every real <code>t</code>,</p>
+  <div class="proof">
+    <div class="eq">0 ≤ Σ<sub>i</sub> (v<sub>i</sub> − t u<sub>i</sub>)² = S<sub>yy</sub> − 2t S<sub>xy</sub> + t² S<sub>xx</sub>.</div>
+    <p>A quadratic in <code>t</code> that is never negative has discriminant <code>≤ 0</code>: <code>4S<sub>xy</sub>² − 4S<sub>xx</sub>S<sub>yy</sub> ≤ 0</code>, i.e. <code>S<sub>xy</sub>² ≤ S<sub>xx</sub>S<sub>yy</sub></code>, i.e.
+      <code>r² ≤ 1</code>. Equality holds iff the quadratic has a (double) root <code>t*</code>, i.e. iff <code>v<sub>i</sub> = t* u<sub>i</sub></code> for every <code>i</code>: the points lie on the line
+      <code>y − ȳ = t*(x − x̄)</code>, and then <code>r = sign(t*)</code>. Note that the minimising <code>t</code> is <code>S<sub>xy</sub>/S<sub>xx</sub></code>, which is the regression slope of §2: the proof
+      is already a least-squares problem.</p>
+  </div>
+
+  <h3>1.3 Reading r</h3>
+  <p>Common rules of thumb: <code>|r| &lt; 0.3</code> weak, <code>0.3–0.7</code> moderate, <code>&gt; 0.7</code> strong. But <code>r</code> is a single number and can hide very different pictures:
+    Anscombe's four datasets (in the selector below) all have <code>r ≈ 0.816</code>, yet one is a clean linear cloud, one a perfect curve, one a line with an outlier and one a vertical
+    column with a single influential point. Always look at the scatter plot. And, as in Lab 7, correlation is association, not causation.</p>
+
+  <h2>2 — Regression: solving for a and b</h2>
+
+  <h3>2.1 The least-squares problem</h3>
+  <p>Correlation is symmetric; <strong>regression</strong> is not: it chooses one variable, <code>y</code>, to be <em>explained</em> or predicted by the other, <code>x</code>, using a line
+    <code>ŷ = a + bx</code>. Of all lines, take the one that makes the vertical errors <code>e<sub>i</sub> = y<sub>i</sub> − a − bx<sub>i</sub></code> smallest in the least-squares sense (Legendre 1805, Gauss 1809):</p>
+  <div class="eq">minimise&nbsp;&nbsp;S(a, b) = Σ<sub>i=1</sub><sup>n</sup> (y<sub>i</sub> − a − b x<sub>i</sub>)²&nbsp;&nbsp;&nbsp;over (a, b) ∈ ℝ²</div>
+  <p>Squares make the problem smooth and give each error a cost that grows fast with its size (and, under normal errors, the least-squares line is also the maximum-likelihood line).</p>
+
+  <h3>2.2 Solution</h3>
+  <div class="proof">
+    <p><strong>First-order conditions.</strong> Set both partial derivatives to zero:</p>
+    <div class="eq">
+      ∂S/∂a = −2 Σ (y<sub>i</sub> − a − b x<sub>i</sub>) = 0&nbsp;&nbsp;⇔&nbsp;&nbsp;Σy<sub>i</sub> = n a + b Σx<sub>i</sub><br>
+      ∂S/∂b = −2 Σ x<sub>i</sub>(y<sub>i</sub> − a − b x<sub>i</sub>) = 0&nbsp;&nbsp;⇔&nbsp;&nbsp;Σx<sub>i</sub>y<sub>i</sub> = a Σx<sub>i</sub> + b Σx<sub>i</sub>²
+    </div>
+    <p>These are the <strong>normal equations</strong>. Dividing the first by <code>n</code>: <code>ȳ = a + b x̄</code>, so <code>a = ȳ − b x̄</code>: <em>the line passes through the centroid</em>. Substitute into the second:</p>
+    <div class="eq">
+      Σx<sub>i</sub>y<sub>i</sub> = (ȳ − b x̄) n x̄ + b Σx<sub>i</sub>²&nbsp;&nbsp;⇔&nbsp;&nbsp;Σx<sub>i</sub>y<sub>i</sub> − n x̄ ȳ = b (Σx<sub>i</sub>² − n x̄²)&nbsp;&nbsp;⇔&nbsp;&nbsp;S<sub>xy</sub> = b S<sub>xx</sub>
+    </div>
+    <div class="eq"><strong>b = S<sub>xy</sub> / S<sub>xx</sub> = σ<sub>xy</sub> / σ<sub>x</sub>² = r · σ<sub>y</sub>/σ<sub>x</sub>,&nbsp;&nbsp;&nbsp;&nbsp;a = ȳ − b x̄</strong>&nbsp;&nbsp;&nbsp;&nbsp;(defined when S<sub>xx</sub> &gt; 0, i.e. the x<sub>i</sub> are not all equal)</div>
+    <p><strong>It is a minimum.</strong> The Hessian is constant:</p>
+    <div class="eq">H = 2 [[ n, Σx<sub>i</sub> ], [ Σx<sub>i</sub>, Σx<sub>i</sub>² ]],&nbsp;&nbsp;&nbsp;det(H)/4 = nΣx<sub>i</sub>² − (Σx<sub>i</sub>)² = n S<sub>xx</sub> &gt; 0,&nbsp;&nbsp;&nbsp;H<sub>11</sub> = 2n &gt; 0</div>
+    <p>so <code>H</code> is positive definite, <code>S</code> is a strictly convex paraboloid, and the stationary point is its unique global minimum.</p>
+    <p><strong>Same result without calculus.</strong> With <code>a = ȳ − bx̄ + c</code>, expand around the means: <code>S = S<sub>yy</sub> − 2bS<sub>xy</sub> + b²S<sub>xx</sub> + nc²
+      = S<sub>yy</sub>(1 − r²) + S<sub>xx</sub>(b − S<sub>xy</sub>/S<sub>xx</sub>)² + nc²</code>. Both squares are minimised (at zero) by <code>c = 0</code>, <code>b = S<sub>xy</sub>/S<sub>xx</sub></code>, and what remains is the minimum:</p>
+    <div class="eq">S<sub>min</sub> = SSE = S<sub>yy</sub> (1 − r²)&nbsp;&nbsp;&nbsp;⇒&nbsp;&nbsp;&nbsp;r² = 1 − SSE/S<sub>yy</sub></div>
+  </div>
+
+  <h3>2.3 Properties of the fitted line</h3>
+  <ul>
+    <li>The residuals sum to zero (<code>Σe<sub>i</sub> = 0</code>, first normal equation) and are uncorrelated with <code>x</code> (<code>Σx<sub>i</sub>e<sub>i</sub> = 0</code>, second): the line has extracted all the
+      <em>linear</em> information in <code>x</code>.</li>
+    <li><strong>Variance decomposition</strong>: <code>SST = SSR + SSE</code>, i.e. <code>Σ(y<sub>i</sub> − ȳ)² = Σ(ŷ<sub>i</sub> − ȳ)² + Σ(y<sub>i</sub> − ŷ<sub>i</sub>)²</code> (the cross term vanishes by the two properties above).
+      The <strong>coefficient of determination</strong> <code>R² = SSR/SST = r²</code> is the fraction of the variance of <code>y</code> explained by the line.</li>
+    <li><strong>Standardized form</strong>: dividing by the standard deviations, <code>(ŷ − ȳ)/σ<sub>y</sub> = r · (x − x̄)/σ<sub>x</sub></code>, i.e. <code>ẑ<sub>y</sub> = r z<sub>x</sub></code>. A unit one standard deviation above
+      average in <code>x</code> is predicted only <code>r</code> standard deviations above average in <code>y</code>: Galton's <strong>regression towards the mean</strong>, which gave the method its name.</li>
+  </ul>
+
+  <h2>3 — Two regression lines, and r as their geometric mean</h2>
+
+  <h3>3.1 The regression of x on y</h3>
+  <p>Exchanging the roles of the variables, predict <code>x</code> from <code>y</code> with <code>x̂ = a' + b'y</code>, minimising the <em>horizontal</em> errors <code>Σ(x<sub>i</sub> − a' − b'y<sub>i</sub>)²</code>.
+    The same algebra with <code>x</code> and <code>y</code> swapped gives</p>
+  <div class="eq"><strong>b' = S<sub>xy</sub> / S<sub>yy</sub> = σ<sub>xy</sub> / σ<sub>y</sub>² = r · σ<sub>x</sub>/σ<sub>y</sub>,&nbsp;&nbsp;&nbsp;&nbsp;a' = x̄ − b' ȳ</strong></div>
+  <p>These are two different lines (unless <code>|r| = 1</code>): they minimise different distances. In the <code>(x, y)</code> plane the second has slope <code>1/b'</code>, and since <code>|b · b'| ≤ 1</code>, it is always steeper
+    than the first: <code>|b| ≤ |1/b'|</code>. Both pass through <code>(x̄, ȳ)</code>.</p>
+
+  <h3>3.2 Theorem: r = ±√(b · b')</h3>
+  <div class="proof">
+    <div class="eq">b · b' = (S<sub>xy</sub>/S<sub>xx</sub>) · (S<sub>xy</sub>/S<sub>yy</sub>) = S<sub>xy</sub>² / (S<sub>xx</sub> S<sub>yy</sub>) = r²</div>
+    <p><code>b</code>, <code>b'</code> and <code>r</code> all have the sign of <code>S<sub>xy</sub></code> (the denominators are positive). So the two regression coefficients have the same sign, their product lies in
+      <code>[0, 1]</code>, and</p>
+    <div class="eq"><strong>r = sign(S<sub>xy</sub>) · √(b · b')</strong>:&nbsp;&nbsp;&nbsp;|r| is the geometric mean of |b| and |b'|, with their common sign.</div>
+  </div>
+  <p>Consequences:</p>
+  <ul>
+    <li><strong>|r| = 1</strong> ⇔ <code>b' = 1/b</code> ⇔ the two lines coincide: every point lies on the line, and predicting <code>y</code> from <code>x</code> or <code>x</code> from <code>y</code> are the same thing.</li>
+    <li><strong>r = 0</strong> ⇔ <code>b = b' = 0</code>: the lines are <code>ŷ = ȳ</code> (horizontal) and <code>x̂ = x̄</code> (vertical), perpendicular. Knowing <code>x</code> does not linearly help predicting <code>y</code>, and vice versa.</li>
+    <li>In between, the angle between the lines measures the strength of the linear relation. In standard units both coefficients equal <code>r</code>, the lines have slopes <code>r</code> and <code>1/r</code>,
+      and the angle between them satisfies <code>tan θ = (1 − r²) / (2|r|)</code>: from 0° at <code>|r| = 1</code> to 90° at <code>r = 0</code>.</li>
+    <li>Since <code>b' ≠ 1/b</code> in general, you cannot invert the y-on-x line to predict <code>x</code>: doing so overshoots, ignoring the regression to the mean in the other direction.</li>
+  </ul>
+
+  <h2>4 — Independence implies uncorrelation</h2>
+
+  <h3>4.1 The theorem</h3>
+  <p><strong>Theorem.</strong> If <code>X</code> and <code>Y</code> are independent and have finite expectations, then <code>E[XY] = E[X]·E[Y]</code>; hence, if they also have finite variances,
+    <code>Cov(X, Y) = 0</code> and <code>ρ(X, Y) = 0</code>.</p>
+  <div class="proof">
+    <p><strong>Discrete case.</strong> Let <code>X</code> take values <code>x<sub>i</sub></code> and <code>Y</code> values <code>y<sub>j</sub></code>. Independence (Lab 7) means the joint pmf factorises:
+      <code>p<sub>ij</sub> = P(X = x<sub>i</sub>, Y = y<sub>j</sub>) = p<sub>i</sub> q<sub>j</sub></code> with <code>p<sub>i</sub> = P(X = x<sub>i</sub>)</code>, <code>q<sub>j</sub> = P(Y = y<sub>j</sub>)</code>. Then</p>
+    <div class="eq">E[XY] = Σ<sub>i</sub> Σ<sub>j</sub> x<sub>i</sub> y<sub>j</sub> p<sub>ij</sub> = Σ<sub>i</sub> Σ<sub>j</sub> x<sub>i</sub> p<sub>i</sub> · y<sub>j</sub> q<sub>j</sub> = (Σ<sub>i</sub> x<sub>i</sub> p<sub>i</sub>)(Σ<sub>j</sub> y<sub>j</sub> q<sub>j</sub>) = E[X] · E[Y].</div>
+    <p>The double sum splits into a product because each term is a product of a factor depending only on <code>i</code> and one depending only on <code>j</code>. (With infinitely many values,
+      the rearrangement is justified because <code>Σ Σ |x<sub>i</sub>||y<sub>j</sub>| p<sub>i</sub> q<sub>j</sub> = E|X| · E|Y| &lt; ∞</code>, so the double series converges absolutely.)</p>
+    <p><strong>Continuous case.</strong> Independence means the joint density factorises, <code>f(x, y) = f<sub>X</sub>(x) f<sub>Y</sub>(y)</code>, and by Fubini's theorem (justified by the same absolute integrability)</p>
+    <div class="eq">E[XY] = ∫∫ x y f<sub>X</sub>(x) f<sub>Y</sub>(y) dx dy = ∫ x f<sub>X</sub>(x) dx · ∫ y f<sub>Y</sub>(y) dy = E[X] · E[Y].</div>
+    <p><strong>General case.</strong> For any random variables, independence means that the joint law is the product measure <code>P<sub>(X,Y)</sub> = P<sub>X</sub> ⊗ P<sub>Y</sub></code>, and the same
+      Fubini argument gives <code>E[XY] = ∫ x dP<sub>X</sub> · ∫ y dP<sub>Y</sub></code>. (Or, measure-theoretically: true for indicators, <code>E[1<sub>A</sub>(X)1<sub>B</sub>(Y)] = P(X∈A)P(Y∈B)</code>; by linearity for simple
+      functions; by monotone convergence for non-negative variables; by <code>X = X⁺ − X⁻</code> for integrable ones.)</p>
+    <p><strong>Conclusion.</strong> <code>Cov(X, Y) = E[XY] − E[X]E[Y] = 0</code>, so <code>ρ = 0</code>, and the population regression coefficients <code>β = Cov/Var X</code> and <code>β' = Cov/Var Y</code> are both 0:
+      the two population regression lines are the horizontal <code>y = μ<sub>Y</sub></code> and the vertical <code>x = μ<sub>X</sub></code>.</p>
+  </div>
+  <p>The same proof shows more: <code>E[g(X)h(Y)] = E[g(X)]E[h(Y)]</code> for any functions <code>g, h</code>, since <code>g(X)</code> and <code>h(Y)</code> are again independent. So independent
+    variables are uncorrelated <em>under every transformation</em>; this is what uncorrelated-but-dependent variables fail.</p>
+
+  <h3>4.2 The descriptive version</h3>
+  <p>The same holds for frequencies. Group the data into a contingency table with values <code>x<sub>i</sub></code>, <code>y<sub>j</sub></code> and counts <code>n<sub>ij</sub></code>. If the table shows perfect
+    independence, <code>n<sub>ij</sub> = n<sub>i·</sub>n<sub>·j</sub>/n</code> (Lab 7), then</p>
+  <div class="eq">(1/n) Σ<sub>i,j</sub> x<sub>i</sub>y<sub>j</sub>n<sub>ij</sub> = Σ<sub>i,j</sub> x<sub>i</sub>(n<sub>i·</sub>/n) · y<sub>j</sub>(n<sub>·j</sub>/n) = x̄ · ȳ&nbsp;&nbsp;&nbsp;⇒&nbsp;&nbsp;&nbsp;σ<sub>xy</sub> = 0,&nbsp;&nbsp;r = 0,&nbsp;&nbsp;b = b' = 0.</div>
+  <p>In a sample from independent variables the table is only approximately of that form, so <code>r</code> is close to 0 but not exactly 0; §5.3 shows that it fluctuates with standard
+    deviation about <code>1/√n</code>.</p>
+
+  <h3>4.3 The converse is false</h3>
+  <p>Take <code>X</code> uniform on <code>{−1, 0, 1}</code> and <code>Y = X²</code>. Then <code>E[X] = 0</code> and <code>E[XY] = E[X³] = (−1 + 0 + 1)/3 = 0</code>, so <code>Cov(X, Y) = 0</code>. But <code>Y</code> is a function of
+    <code>X</code>: <code>P(Y = 0 | X = 0) = 1 ≠ P(Y = 0) = 1/3</code>. More generally, any <code>X</code> symmetric about 0 with <code>E[X³]</code> finite is uncorrelated with <code>X²</code>.
+    Correlation detects only the <em>linear</em> part of a dependence. One important exception: if <code>(X, Y)</code> is <strong>jointly normal</strong>, then <code>ρ = 0</code> makes the joint density factorise,
+    so for the bivariate normal (and only with joint normality, not just normal marginals) uncorrelated ⇔ independent.</p>
+  <p>Logically: <em>independent ⇒ uncorrelated</em>, equivalently (contrapositive) <em>correlated ⇒ dependent</em>. Neither <em>uncorrelated ⇒ independent</em> nor <em>dependent ⇒ correlated</em> holds.</p>
+
+  <h3>4.4 Check it on a discrete law</h3>
+  <form id="joint-form" class="keygen">
+    <label for="j-mode">Joint law</label>
+    <select id="j-mode">
+      <option value="prod">Independent: p_ij = p_i · q_j (edit the marginals)</option>
+      <option value="square">Dependent, uncorrelated: X uniform on {−1, 0, 1}, Y = X²</option>
+      <option value="corr">Dependent, correlated: P(X = Y) = 0.8 on {0, 1}</option>
+    </select>
+    <button type="submit">Compute</button>
+  </form>
+  <div id="j-marg">
+    <div class="keygen">
+      <label for="j-xv">X values</label><input id="j-xv" class="wide" value="0, 1, 2, 5" form="joint-form">
+      <label for="j-px">P(X = ·)</label><input id="j-px" class="wide" value="0.1, 0.4, 0.3, 0.2" form="joint-form">
+    </div>
+    <div class="keygen">
+      <label for="j-yv">Y values</label><input id="j-yv" class="wide" value="-3, 1, 4" form="joint-form">
+      <label for="j-py">P(Y = ·)</label><input id="j-py" class="wide" value="0.25, 0.5, 0.25" form="joint-form">
+    </div>
+  </div>
+  <div class="grid2">
+    <div><h4>Joint law p<sub>ij</sub> (below each cell: p<sub>i</sub> · q<sub>j</sub>)</h4><div class="scroll"><table id="tbl-joint" class="stats nw"></table></div></div>
+    <div id="j-out"></div>
+  </div>
+
+  <h2>5 — Analyse a dataset</h2>
+
+  <h3>5.1 Data and both regression lines</h3>
+  <form id="controls" class="keygen">
+    <label for="dataset">Dataset</label>
+    <select id="dataset"></select>
+    <button type="submit">Analyse</button>
+  </form>
+  <div id="sim-controls" class="keygen">
+    <label for="sim-n">n</label>
+    <input id="sim-n" type="number" value="300" min="3" max="100000" form="controls">
+    <span id="rho-wrap"><label for="sim-rho">ρ</label>
+    <input id="sim-rho" type="number" value="0.6" min="-1" max="1" step="0.05" form="controls"></span>
+    <label for="sim-seed">seed</label>
+    <input id="sim-seed" type="number" value="42" min="0" form="controls">
+  </div>
+  <div id="csv-controls" hidden>
+    <p class="note">One observation per line; comma, semicolon or tab separated (with ; or tab, decimal commas are accepted). Choose the two numeric columns to use as x and y.</p>
+    <textarea id="csv" spellcheck="false"></textarea>
+    <div class="keygen">
+      <input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+      <label><input id="csv-header" type="checkbox" checked> first row is a header</label>
+      <label for="csv-x">x =</label><select id="csv-x"></select>
+      <label for="csv-y">y =</label><select id="csv-y"></select>
+      <button type="submit" form="controls">Analyse</button>
+    </div>
+  </div>
+  <p id="ds-source" class="note"></p>
+
+  <div class="plots">
+    <div><h4>Scatter plot with both regression lines</h4><canvas id="cv-scatter"></canvas><p id="scatter-legend" class="note"></p></div>
+    <div><h4>The same data in standard units</h4><canvas id="cv-std"></canvas><p id="std-legend" class="note"></p></div>
+  </div>
+
+  <h3>5.2 The computation, step by step</h3>
+  <div class="scroll"><table id="tbl-data" class="stats nw"></table></div>
+  <div id="steps" class="eq"></div>
+<pre><code>// labs/static/labs/lab9/regress.js
+const mx = mean(xs), my = mean(ys);
+let Sxx = 0, Syy = 0, Sxy = 0;
+for (let i = 0; i &lt; n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; Sxx += dx * dx; Syy += dy * dy; Sxy += dx * dy; }
+const r  = Sxy / Math.sqrt(Sxx * Syy);
+const b  = Sxy / Sxx, a  = my - b  * mx;     // y on x
+const b2 = Sxy / Syy, a2 = mx - b2 * my;     // x on y
+const geo = Math.sign(Sxy) * Math.sqrt(b * b2);   // equals r</code></pre>
+
+  <h3>5.3 Verification: r = sign · √(b · b')</h3>
+  <div class="grid2">
+    <div id="verify"></div>
+    <div><h4>The loss surface S(a, b) of the y-on-x problem</h4><canvas id="cv-loss"></canvas><p id="loss-legend" class="note"></p></div>
+  </div>
+
+  <h2>6 — Results and discussion</h2>
+
+  <h3>6.1 All built-in datasets (simulations with n = 300, seed 42, ρ = 0.6)</h3>
+  <div class="scroll">
+    <table class="stats nw">
+      <thead><tr><th>Dataset</th><th>n</th><th>ŷ = a + bx</th><th>x̂ = a' + b'y</th><th>b · b'</th><th>sign · √(b b')</th><th>r</th><th>|difference|</th></tr></thead>
+      <tbody id="tbl-summary"></tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>Worked example</strong>: <code>x = 1…5</code>, <code>y = 2, 4, 5, 4, 5</code>. <code>x̄ = 3</code>, <code>ȳ = 4</code>, <code>S<sub>xx</sub> = 10</code>, <code>S<sub>yy</sub> = 6</code>, <code>S<sub>xy</sub> = 6</code>.
+      So <code>b = 0.6</code>, <code>a = 4 − 0.6·3 = 2.2</code>; <code>b' = 1</code>, <code>a' = 3 − 4 = −1</code>; <code>b·b' = 0.6</code> and <code>r = 6/√60 = √0.6 = 0.7746</code>. The geometric mean holds
+      exactly, and <code>R² = 0.6</code> as well.</li>
+    <li><strong>Anscombe</strong>: the four sets share (to two decimals) both lines, <code>ŷ ≈ 3 + 0.5x</code> and <code>x̂ ≈ −1 + 1.33y</code>, so <code>b·b' ≈ 0.667 = r²</code> and <code>r ≈ 0.816</code>. The identity
+      is algebraic: it holds for any data, including sets where a straight line is the wrong model (II), driven by one outlier (III) or by one point (IV). It says nothing about whether the
+      linear model is appropriate.</li>
+    <li><strong>Bivariate normal</strong>: here the population lines are known: <code>β = ρσ<sub>Y</sub>/σ<sub>X</sub> = 2ρ</code>, <code>β' = ρσ<sub>X</sub>/σ<sub>Y</sub> = ρ/2</code>, <code>ββ' = ρ²</code>. Change ρ and n: the sample
+      <code>b, b', r</code> approach these values as n grows, and <code>r = ±√(bb')</code> holds exactly at every n.</li>
+    <li><strong>Independent X, Y</strong>: <code>r</code>, <code>b</code> and <code>b'</code> are all close to zero; the two lines are almost horizontal and vertical, close to 90° apart.</li>
+    <li><strong>Y = X²</strong>: an exact functional dependence, yet <code>r ≈ 0</code> and the lines are again almost perpendicular. The scatter plot shows the parabola that <code>r</code> cannot see.</li>
+  </ul>
+
+  <h3>6.2 Stress test: many random datasets</h3>
+  <form id="stress-form" class="keygen">
+    <label for="st-k">datasets</label>
+    <input id="st-k" type="number" value="10000" min="10" max="100000">
+    <label for="st-seed">seed</label>
+    <input id="st-seed" type="number" value="7" min="0">
+    <button type="submit">Run</button>
+  </form>
+  <div id="stress-out"></div>
+  <p class="note">The largest discrepancy is of the order of 10⁻¹⁶, the precision of double-precision arithmetic: the identity holds exactly, and the residual difference is only rounding.
+    Since the product <code>b·b'</code> equals <code>r²</code>, it never exceeds 1 either.</p>
+
+  <h3>6.3 How close to 0 is r under independence?</h3>
+  <p>Independence gives <code>ρ = 0</code> in the population; the sample <code>r</code> fluctuates around it. Simulate <code>M</code> samples of size <code>n</code> from independent <code>X, Y</code> and look at the distribution of <code>r</code>:</p>
+  <form id="null-form" class="keygen">
+    <label for="nr-n">n</label><input id="nr-n" type="number" value="30" min="4" max="5000">
+    <label for="nr-m">samples M</label><input id="nr-m" type="number" value="5000" min="100" max="50000">
+    <label for="nr-gen">distributions</label>
+    <select id="nr-gen"><option value="unifexp">X ~ U(0, 10), Y ~ Exp(1)</option><option value="normal">X, Y ~ N(0, 1)</option></select>
+    <button type="submit">Simulate</button>
+  </form>
+  <div class="grid2">
+    <div id="null-out"></div>
+    <div><h4>Distribution of r (red: normal with sd 1/√(n − 1))</h4><canvas id="cv-null"></canvas></div>
+  </div>
+  <p>The spread of <code>r</code> shrinks like <code>1/√n</code>: the same √n of the CLT (Labs 4 and 8), since <code>√n·r</code> is approximately <code>N(0, 1)</code> for independent variables with finite
+    variances. This gives a quick test: under independence <code>|r| &gt; 1.96/√n</code> happens about 5% of the time, so a larger <code>|r|</code> is evidence of (linear) dependence. With
+    n = 30 that threshold is 0.36; with n = 3000, 0.036. As with χ² in Lab 7, a "significant" <code>r</code> in a large sample may still be tiny.</p>
+
+  <h3>6.4 Conclusions</h3>
+  <ul>
+    <li><strong>Correlation</strong> <code>r = S<sub>xy</sub>/√(S<sub>xx</sub>S<sub>yy</sub>)</code> is a symmetric, unit-free measure of linear association in <code>[−1, 1]</code>.</li>
+    <li><strong>Regression</strong> is directional. Least squares gives <code>b = S<sub>xy</sub>/S<sub>xx</sub></code>, <code>a = ȳ − bx̄</code> for y on x, and <code>b' = S<sub>xy</sub>/S<sub>yy</sub></code>,
+      <code>a' = x̄ − b'ȳ</code> for x on y. Both lines go through the centroid.</li>
+    <li><strong>The link</strong>: <code>b = r σ<sub>y</sub>/σ<sub>x</sub></code>, <code>b' = r σ<sub>x</sub>/σ<sub>y</sub></code>, so <code>bb' = r²</code> and <code>r</code> is the geometric mean of the two regression coefficients (with their
+      common sign); also <code>R² = r²</code>. Verified above on every dataset, exactly up to rounding.</li>
+    <li><strong>Independence ⇒ E[XY] = E[X]E[Y] ⇒ Cov = 0 ⇒ ρ = 0</strong>, because the joint law factorises and the double sum/integral splits. The converse fails (Y = X²), except for jointly normal variables.</li>
+  </ul>
+
+  </article>
+
+  </main>
+
+  <footer class="site-footer">Statistics course &middot; Labs</footer>
+  
+  <script src="/statistica/static/labs/lab9/regress.js"></script>
+  <script src="/statistica/static/labs/lab9/ui.js"></script>
+
+</body>
+</html>

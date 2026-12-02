@@ -58,6 +58,11 @@ class LabsViewsTests(TestCase):
         for script in ("lab3/corpus.js", "lab8/conv.js", "lab8/bayes.js", "lab8/ui.js"):
             self.assertContains(response, f"labs/{script}")
 
+    def test_lab9_loads_scripts(self):
+        response = self.client.get(reverse("labs:lab_detail", args=["lab9"]))
+        for script in ("regress.js", "ui.js"):
+            self.assertContains(response, f"labs/lab9/{script}")
+
     def test_unknown_lab_returns_404(self):
         response = self.client.get(reverse("labs:lab_detail", args=["lab999"]))
         self.assertEqual(response.status_code, 404)
