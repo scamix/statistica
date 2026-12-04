@@ -68,6 +68,13 @@ LABS = [
         "description": "Covariance and Pearson's r, the least-squares problem solved for a and b, both regression lines on any dataset with the check that r is "
         "the geometric mean of the two regression coefficients; then the proof that independence implies uncorrelation, and why the converse fails.",
     },
+    {
+        "slug": "lab10",
+        "title": "Lab 10",
+        "subtitle": "HMWK 10 — The Poisson process, and R² of the least-squares parabola",
+        "description": "Simulate a Poisson process three ways (Bernoulli slots, exponential gaps, sorted uniforms), compare interarrival and arrival times with "
+        "Exp(λ) and Erlang(k, λ) and prove both laws; then fit a parabola instead of a line and show that R² ≥ r², with equality iff the fitted curvature is zero.",
+    },
 ]
 
 
